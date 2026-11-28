@@ -1806,11 +1806,15 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     const example = item.examples && item.examples[0]
       ? `<div class="dna-line"><span>例句</span><p class="example-en">${esc(item.examples[0].en)}</p><p class="example-zh">${esc(item.examples[0].zh)}</p></div>`
       : '';
-    if (!root && !collocations && !example) {
+    const senses = (item.meaning || '').split(/[；;]/).map((sense) => sense.trim()).filter(Boolean);
+    const sensesLine = senses.length > 1
+      ? `<div class="dna-line"><span>多义</span><div class="chips">${senses.map((sense) => `<em>${esc(sense)}</em>`).join('')}</div></div>`
+      : '';
+    if (!root && !collocations && !example && !sensesLine) {
       if (compact) return '';
       return `<div class="dna-empty">这个词的精讲卡还在下一批数据里：先用发音 + 释义建立第一遍联系。</div>`;
     }
-    return `<div class="dna ${compact ? 'dna-compact' : ''}">${root}${collocations}${example}</div>`;
+    return `<div class="dna ${compact ? 'dna-compact' : ''}">${sensesLine}${root}${collocations}${example}</div>`;
   }
 
   function exampleAudioButton(item) {
@@ -2002,7 +2006,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <div class="sweep-rules">
             <div><span>01</span><strong>只看词，不看释义</strong><p>凭第一反应选“认识 / 模糊 / 不认识”，不要停下来回忆。</p></div>
             <div><span>02</span><strong>抽样按词频分层</strong><p>5 个词频带各抽 25 词，估算比随手抽 125 个更稳。</p></div>
-            <div><span>03</span><strong>自评不等于掌握</strong><p>“认识”只给 3 天后的验证机会，不会直接算已掌握。</p></div>
+            <div><span>03</span><strong>只知一部分也算“模糊”</strong><p>大概不确定、只记得其中几个意思，都选「模糊 / 部分」；“认识”只给 3 天后的验证机会。</p></div>
           </div>
         </div>
         <div class="sweep-intro-panel">
@@ -2043,7 +2047,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <p class="sweep-prompt">你认识这个词吗？</p>
           <div class="sweep-actions">
             <button class="sweep-btn known" data-action="sweep-rate" data-value="known"><strong>认识</strong><small>1</small></button>
-            <button class="sweep-btn fuzzy" data-action="sweep-rate" data-value="fuzzy"><strong>模糊</strong><small>2</small></button>
+            <button class="sweep-btn fuzzy" data-action="sweep-rate" data-value="fuzzy"><strong>模糊 / 部分</strong><small>2</small></button>
             <button class="sweep-btn unknown" data-action="sweep-rate" data-value="unknown"><strong>不认识</strong><small>3</small></button>
           </div>
           <div class="sweep-foot">
@@ -2078,7 +2082,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <div class="sweep-bands">
             ${estimate.byBand.map((band) => `<div class="sweep-band-row"><span>Band ${band.band}</span><div class="bar"><i style="width:${Math.round(band.rate * 100)}%"></i></div><strong>${Math.round(band.rate * 100)}%</strong><em>${band.sample} 词样本</em></div>`).join('')}
           </div>
-          <p class="panel-note">自评是主观的：认识的词可能在题里拼不出来。3 天后系统会用听音选义 / 拼写验证，真正掌握度以作答为准。</p>
+          <p class="panel-note">自评是主观的：认识的词可能在题里拼不出来；只知一部分的词选「模糊 / 部分」，按 0.5 计入估算并尽快复习。3 天后系统会用听音选义 / 拼写验证，真正掌握度以作答为准。</p>
         </div>
       </section>`;
   }
