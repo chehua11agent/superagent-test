@@ -101,7 +101,7 @@ node scripts/build-cet4-listening-data.mjs
 
 ## 边界与版权
 
-- **ECDICT**：MIT License，数据来源与许可保留在 `source/`。
+- **ECDICT**：MIT License；完整许可文本与上游链接见 `source/LICENSE-ECDICT.txt`。
 - **CET-4 2607 词表**：仅作为选词键；词条本身是公开考试词表，不复制其释义。
 - **例句**：72 个种子词的例句为原创，不是真题原文；不能当作「真题语料库」使用。
 - **配图**：当前没有使用牛津图解词典或任何版权图库。原型中的图像位使用 emoji / 占位视觉，正式配图需另做授权与画风统一。
