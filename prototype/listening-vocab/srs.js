@@ -92,7 +92,10 @@
 
   function pickWeighted(items, state, now, rng = Math.random) {
     if (!items.length) return null;
-    const weights = items.map((item) => weightFor(wordState(state, item.id), now));
+    const weights = items.map((item) => {
+      const priority = typeof item.examPriority === 'number' ? Math.max(0.1, item.examPriority) : 1;
+      return weightFor(wordState(state, item.id), now) * priority;
+    });
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     let roll = rng() * total;
     for (let i = 0; i < items.length; i += 1) {
