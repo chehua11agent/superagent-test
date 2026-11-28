@@ -37,6 +37,8 @@
       theme: entry.t,
       handoutPage: entry.hp || null,
       familyId: entry.fam || null,
+      examPriority: entry.ep ?? 0.5,
+      priorityLabel: entry.pl || 'mid',
       visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
       visualTier: entry.tier,
       root: null,
@@ -80,6 +82,7 @@
   const INDEX = buildWordIndex();
   const ALL = INDEX.all;
   const PACKS = INDEX.packs;
+  const HIGH_COUNT = ALL.filter((item) => item.examPriority >= 0.75).length;
   const FOCUS = DATA.focus || { pairs: [], notes: {} };
   const FOCUS_PAIRS = Array.isArray(FOCUS.pairs) ? FOCUS.pairs : [];
   const FOCUS_NOTES = FOCUS.notes && typeof FOCUS.notes === 'object' ? FOCUS.notes : {};
@@ -366,7 +369,7 @@
     if (!note && !pairs.length) return '';
     return `<div class="focus-box ${compact ? 'focus-compact' : ''}">
       ${note ? `<div class="focus-item"><span>重点讲解</span><h4>${esc(note.title)}</h4><p>${esc(note.note)}</p>${note.example && !compact ? `<p class="example-en">${esc(note.example.en)}</p><p class="example-zh">${esc(note.example.zh)}</p>` : ''}</div>` : ''}
-      ${pairs.map((pair) => `<div class="focus-item"><span>易混辨析</span><h4>${esc(pair.title)}</h4><p>${esc(pair.difference)}</p><p class="focus-memory">${esc(pair.memory)}</p>${!compact && pair.examples && pair.examples[0] ? `<p class="example-en">${esc(pair.examples[0].en)}</p><p class="example-zh">${esc(pair.examples[0].zh)}</p>` : ''}</div>`).join('')}
+      ${pairs.map((pair) => `<div class="focus-item"><span>易混辨析</span><h4>${esc(pair.title)}</h4><p>${esc(pair.difference)}</p><p class="focus-memory"><span class="trick-label">邪门记忆</span>${esc(pair.memory)}</p>${!compact && pair.examples && pair.examples[0] ? `<p class="example-en">${esc(pair.examples[0].en)}</p><p class="example-zh">${esc(pair.examples[0].zh)}</p>` : ''}</div>`).join('')}
     </div>`;
   }
 
@@ -566,6 +569,7 @@
             <span>${PACKS.length} 个主题包</span>
             <span>${DATA.meta.coverage.visualizable} 个直接可配图</span>
             <span>讲义覆盖 ${DATA.meta.handout ? DATA.meta.handout.matchedCore : 0} / ${DATA.meta.coreCount}</span>
+            <span>高频 ${HIGH_COUNT} 词</span>
           </div>
         </div>
         <div class="hero-panel">
@@ -618,6 +622,7 @@
         </div>
         <div class="mix-actions">
           <button class="primary" data-action="start" data-mode="mix">开始</button>
+          <button class="chip" data-action="start" data-mode="mix" data-high="1">只练高频</button>
           <div class="type-chips">
             ${['meaning', 'word', 'spelling', 'order', 'synonym', 'match', 'see'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', match: '连线', see: '看义' })[mode]}</button>`).join('')}
           </div>
@@ -666,9 +671,10 @@
       return ALL.slice().sort((a, b) => a.band - b.band || a.freqRank - b.freqRank).map((item) => item.id);
     }
     const queue = [];
+    const quotas = { 1: 40, 2: 30, 3: 25, 4: 20, 5: 10 };
     for (const band of [1, 2, 3, 4, 5]) {
       const pool = ALL.filter((item) => item.band === band);
-      queue.push(...Q.shuffle(pool, rng).slice(0, 25).map((item) => item.id));
+      queue.push(...Q.shuffle(pool, rng).slice(0, quotas[band]).map((item) => item.id));
     }
     return Q.shuffle(queue, rng);
   }
@@ -729,7 +735,7 @@
           </div>
           <div class="sweep-rules">
             <div><span>01</span><strong>只看词，不看释义</strong><p>凭第一反应选“认识 / 模糊 / 不认识”，不要停下来回忆。</p></div>
-            <div><span>02</span><strong>抽样按词频分层</strong><p>5 个词频带各抽 25 词，估算比随手抽 125 个更稳。</p></div>
+            <div><span>02</span><strong>抽样按词频分层</strong><p>5 个词频带按 40/30/25/20/10 抽，高频多抽、低频少抽，避免只测到不考的词。</p></div>
             <div><span>03</span><strong>只知一部分也算“模糊”</strong><p>大概不确定、只记得其中几个意思，都选「模糊 / 部分」；“认识”只给 3 天后的验证机会。</p></div>
           </div>
         </div>
@@ -897,8 +903,13 @@
     queueAutoPlay();
   }
 
-  function startSession(mode = 'mix', packId = null) {
-    const pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
+  function startSession(mode = 'mix', packId = null, options = {}) {
+    let pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
+    if (options.highOnly) pool = pool.filter((item) => item.examPriority >= 0.75);
+    if (!pool.length) {
+      toast('高频模式没有可用词，先关闭高频筛选。');
+      return;
+    }
     const isMatch = mode === 'match';
     const target = isMatch ? Math.min(6, Math.max(2, Math.floor(pool.length / 4))) : Math.min(15, Math.max(4, pool.length));
     const needed = isMatch ? target * 4 : Math.min(pool.length, target + 4);
@@ -1292,6 +1303,19 @@
         </div>
       </section>
 
+      <section class="panel coverage-panel">
+        <div class="panel-head"><h3>学习材料覆盖</h3><span>不是只有 72 个精讲种子</span></div>
+        <div class="coverage-stats">
+          <div><strong>${DATA.meta.coreCount}</strong><span>核心词</span></div>
+          <div><strong>${DATA.meta.handout ? DATA.meta.handout.matchedCore : 0}</strong><span>讲义页码</span></div>
+          <div><strong>${DATA.meta.contrastGroups || 0}</strong><span>近义辨析组</span></div>
+          <div><strong>${DATA.meta.families || 0}</strong><span>词族</span></div>
+          <div><strong>${DATA.meta.focus ? DATA.meta.focus.notes : 0}</strong><span>邪门记忆卡</span></div>
+          <div><strong>${DATA.meta.coverage.visualizable}</strong><span>直接可配图</span></div>
+        </div>
+        <p class="panel-note">72 只是人工精讲种子；632 组辨析、16 组词族、1987 个讲义页码、记忆卡和频率权重都算学习材料。高频词 ${HIGH_COUNT} 个，可开「只练高频」。</p>
+      </section>
+
       <section class="panel diagnosis-panel">
         <div class="panel-head"><h3>弱项诊断</h3><span>从作答记录推断</span></div>
         <div class="diagnosis-grid">
@@ -1369,6 +1393,7 @@
       if (ui.libraryFilter === 'focus' && !item.seed && !focusFor(item).note && !focusFor(item).pairs.length) return false;
       if (ui.libraryFilter === 'handout' && !item.handoutPage) return false;
       if (ui.libraryFilter === 'family' && !familyFor(item)) return false;
+      if (ui.libraryFilter === 'high' && item.examPriority < 0.75) return false;
       if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
       if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
       if (ui.libraryFilter === 'unseen' && ws.seen) return false;
@@ -1396,7 +1421,7 @@
       <div class="library-toolbar">
         <input id="library-search" class="search-input" type="search" placeholder="搜单词 / 释义 / 搭配 / 辨析…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
         <div class="filter-chips">
-          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['family', '词族'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+          ${[['all', '全部'], ['high', '高频'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['family', '词族'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
         </div>
       </div>
       <div id="library-list">${renderLibraryListHtml()}</div>`;
@@ -1414,7 +1439,7 @@
           return `<button class="word-row" data-action="detail" data-id="${esc(item.id)}">
             <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</small></span>
             <span class="word-meaning">${esc(item.meaning)}</span>
-            <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${item.handoutPage ? `<em class="tag tag-handout">讲义 p.${item.handoutPage}</em>` : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
+            <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${item.examPriority >= 0.75 ? '<em class="tag tag-high">高频</em>' : ''}${item.handoutPage ? `<em class="tag tag-handout">讲义 p.${item.handoutPage}</em>` : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
             <span class="word-play" data-action="play-word" data-id="${esc(item.id)}" role="button" aria-label="播放 ${esc(item.word)}">▶</span>
           </button>`;
         }).join('')}
@@ -1453,6 +1478,7 @@
           <span>盒位 ${ws.box} / ${SRS.MAX_BOX}</span>
           <span>词频 ${item.freqRank || '—'}</span>
           <span>${item.handoutPage ? `讲义 p.${item.handoutPage}` : '讲义未覆盖'}</span>
+          <span>考试权重 ${item.priorityLabel === 'high' ? '高' : item.priorityLabel === 'mid' ? '中' : '低'}</span>
         </div>
         <p class="drawer-note">${item.seed ? '这个词来自 72 词精讲种子，例句为原创考试语境。' : '这个词来自 2607 核心词库；词根、搭配、例句会按覆盖优先级逐步补齐。'}</p>
       </aside>`;
@@ -1853,7 +1879,7 @@
       saveState();
       render();
     } else if (action === 'start') {
-      startSession(element.dataset.mode || 'mix', element.dataset.pack || null);
+      startSession(element.dataset.mode || 'mix', element.dataset.pack || null, { highOnly: element.dataset.high === '1' });
     } else if (action === 'play') {
       const question = currentQuestion();
       if (question) speak(question.audio);
