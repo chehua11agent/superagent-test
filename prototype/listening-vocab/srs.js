@@ -1,0 +1,232 @@
+// 听力词汇系统 · 加权抽题与掌握度模型
+// 无依赖，可被浏览器 <script> 直接加载，也可在 Node 测试中读取 globalThis.ListeningSRS。
+(function (root) {
+  'use strict';
+
+  const VERSION = 1;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const WRONG_RETRY_MS = 5 * 60 * 1000;
+  const BOX_DAYS = [1, 3, 7, 14, 30, 60];
+  const MAX_BOX = BOX_DAYS.length - 1;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function dayKey(ms) {
+    const date = new Date(ms);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function createWordState() {
+    return {
+      box: 0,
+      due: 0,
+      seen: 0,
+      correct: 0,
+      wrong: 0,
+      streak: 0,
+      lastSeen: null,
+      lastResult: null,
+      selfRating: null
+    };
+  }
+
+  function createState(now = Date.now()) {
+    return {
+      version: VERSION,
+      createdAt: now,
+      day: 1,
+      words: {},
+      history: {
+        total: 0,
+        correct: 0,
+        byType: {},
+        daily: {}
+      },
+      settings: {
+        voice: '',
+        rate: 0.9,
+        volume: 1,
+        sfx: true,
+        motion: true,
+        newPerDay: 20
+      }
+    };
+  }
+
+  function wordState(state, id) {
+    return state.words[id] || createWordState();
+  }
+
+  function masteryScore(stateOrWord) {
+    const ws = stateOrWord || {};
+    if (!ws.seen) return 0;
+    const box = clamp(ws.box, 0, MAX_BOX) / MAX_BOX;
+    const accuracy = (ws.correct + 1) / (ws.correct + ws.wrong + 2);
+    const streak = clamp(ws.streak, 0, 5) / 5;
+    return clamp(0.55 * box + 0.3 * accuracy + 0.15 * streak, 0, 1);
+  }
+
+  function isMastered(ws) {
+    if (!ws || ws.seen < 3 || ws.box < 4) return false;
+    return ws.correct / Math.max(1, ws.correct + ws.wrong) >= 0.75;
+  }
+
+  function isDue(ws, now) {
+    return Boolean(ws && ws.seen && ws.due && ws.due <= now);
+  }
+
+  function weightFor(ws, now) {
+    if (!ws || !ws.seen) return 1;
+    const mastery = masteryScore(ws);
+    if (isDue(ws, now)) {
+      const overdueDays = Math.min(30, (now - ws.due) / DAY_MS);
+      return 0.8 + overdueDays * 0.12 + (ws.wrong || 0) * 0.25 + (1 - mastery) * 0.8;
+    }
+    return Math.max(0.05, (1 - mastery) * 0.35);
+  }
+
+  function pickWeighted(items, state, now, rng = Math.random) {
+    if (!items.length) return null;
+    const weights = items.map((item) => weightFor(wordState(state, item.id), now));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = rng() * total;
+    for (let i = 0; i < items.length; i += 1) {
+      roll -= weights[i];
+      if (roll <= 0) return items[i];
+    }
+    return items[items.length - 1];
+  }
+
+  function selectWords(items, state, now, count, rng = Math.random) {
+    const picked = [];
+    const used = new Set();
+    const unmastered = items.filter((item) => !isMastered(wordState(state, item.id)));
+    const due = unmastered.filter((item) => isDue(wordState(state, item.id), now));
+    const fresh = unmastered.filter((item) => !wordState(state, item.id).seen);
+    const wrong = unmastered.filter((item) => (wordState(state, item.id).wrong || 0) > 0 && !isMastered(wordState(state, item.id)));
+
+    const pools = [
+      { pool: wrong, quota: Math.ceil(count * 0.3) },
+      { pool: due, quota: Math.ceil(count * 0.25) },
+      { pool: fresh, quota: Math.ceil(count * 0.25) },
+      { pool: unmastered, quota: count }
+    ];
+
+    for (const { pool, quota } of pools) {
+      let added = 0;
+      const candidates = pool.filter((item) => !used.has(item.id));
+      while (added < quota && candidates.length) {
+        const item = pickWeighted(candidates, state, now, rng);
+        if (!item) break;
+        picked.push(item);
+        used.add(item.id);
+        candidates.splice(candidates.indexOf(item), 1);
+        added += 1;
+        if (picked.length >= count) break;
+      }
+      if (picked.length >= count) break;
+    }
+
+    if (picked.length < count) {
+      const rest = items.filter((item) => !used.has(item.id));
+      while (picked.length < count && rest.length) {
+        const item = pickWeighted(rest, state, now, rng);
+        if (!item) break;
+        picked.push(item);
+        used.add(item.id);
+        rest.splice(rest.indexOf(item), 1);
+      }
+    }
+    return picked.slice(0, count);
+  }
+
+  function review(state, id, correct, options = {}) {
+    const now = options.now || Date.now();
+    const type = options.type || 'mixed';
+    const ws = state.words[id] || createWordState();
+    ws.seen += 1;
+    ws.lastSeen = now;
+    ws.lastResult = Boolean(correct);
+
+    if (correct) {
+      ws.correct += 1;
+      ws.streak += 1;
+      ws.box = Math.min(MAX_BOX, ws.box + 1);
+      ws.due = now + BOX_DAYS[ws.box] * DAY_MS;
+    } else {
+      ws.wrong += 1;
+      ws.streak = 0;
+      ws.box = Math.max(0, ws.box - 1);
+      ws.due = now + WRONG_RETRY_MS;
+    }
+
+    if (options.selfRating) ws.selfRating = options.selfRating;
+    state.words[id] = ws;
+    state.history.total += 1;
+    if (correct) state.history.correct += 1;
+
+    const byType = state.history.byType[type] || { total: 0, correct: 0 };
+    byType.total += 1;
+    if (correct) byType.correct += 1;
+    state.history.byType[type] = byType;
+
+    const key = dayKey(now);
+    const daily = state.history.daily[key] || { total: 0, correct: 0 };
+    daily.total += 1;
+    if (correct) daily.correct += 1;
+    state.history.daily[key] = daily;
+    return ws;
+  }
+
+  function masteryStats(items, state, now = Date.now()) {
+    let scoreSum = 0;
+    let seen = 0;
+    let mastered = 0;
+    let weak = 0;
+    let due = 0;
+    for (const item of items) {
+      const ws = wordState(state, item.id);
+      if (ws.seen) {
+        seen += 1;
+        scoreSum += masteryScore(ws);
+        if (isMastered(ws)) mastered += 1;
+        if ((ws.wrong || 0) > 0 && masteryScore(ws) < 0.45) weak += 1;
+        if (isDue(ws, now)) due += 1;
+      }
+    }
+    return {
+      total: items.length,
+      seen,
+      mastered,
+      weak,
+      due,
+      mastery: scoreSum / Math.max(1, items.length),
+      seenRate: seen / Math.max(1, items.length),
+      masteredRate: mastered / Math.max(1, items.length),
+      accuracy: state.history.total ? state.history.correct / state.history.total : 0
+    };
+  }
+
+  root.ListeningSRS = {
+    VERSION,
+    DAY_MS,
+    WRONG_RETRY_MS,
+    BOX_DAYS,
+    MAX_BOX,
+    dayKey,
+    createWordState,
+    createState,
+    wordState,
+    masteryScore,
+    isMastered,
+    isDue,
+    weightFor,
+    pickWeighted,
+    selectWords,
+    review,
+    masteryStats
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

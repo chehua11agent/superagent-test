@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+globalThis.window = globalThis;
+await import('../prototype/listening-vocab/data.js');
+await import('../prototype/listening-vocab/srs.js');
+await import('../prototype/listening-vocab/questions.js');
+
+const SRS = globalThis.ListeningSRS;
+const Q = globalThis.ListeningQuestions;
+const DATA = globalThis.LISTENING_DATA;
+const wordsDoc = JSON.parse(await readFile(new URL('../data/cet4-listening/words.json', import.meta.url), 'utf8'));
+const coverage = JSON.parse(await readFile(new URL('../data/cet4-listening/visual-coverage.json', import.meta.url), 'utf8'));
+
+const DAY = 24 * 60 * 60 * 1000;
+
+test('词库契约：2607 个唯一核心词，字段齐全', () => {
+  assert.equal(wordsDoc.words.length, 2607);
+  assert.equal(new Set(wordsDoc.words.map((word) => word.id)).size, 2607);
+  for (const word of wordsDoc.words) {
+    assert.ok(word.word, `${word.id} word`);
+    assert.ok(word.phonetic, `${word.id} phonetic`);
+    assert.ok(word.meaning, `${word.id} meaning`);
+    assert.ok(word.pos, `${word.id} pos`);
+    assert.ok(word.visual && word.visualTier, `${word.id} visual`);
+  }
+});
+
+test('种子课包：6 个主题 × 12 词，精讲字段完整', () => {
+  assert.equal(wordsDoc.packs.length, 6);
+  assert.equal(wordsDoc.packs.reduce((sum, pack) => sum + pack.words.length, 0), 72);
+  const seed = wordsDoc.words.filter((word) => word.seed);
+  assert.equal(seed.length, 72);
+  for (const pack of wordsDoc.packs) {
+    assert.equal(pack.words.length, 12);
+    assert.equal(new Set(pack.words).size, 12);
+  }
+  for (const word of seed) {
+    assert.equal(word.collocations.length, 2, `${word.id} collocations`);
+    assert.ok(word.examples.length >= 1, `${word.id} examples`);
+    assert.ok(word.examples[0].en.toLowerCase().includes(word.word.toLowerCase()), `${word.id} example contains word`);
+    assert.ok(word.examples[0].zh, `${word.id} example zh`);
+    assert.ok(word.synonyms.length >= 1, `${word.id} synonyms`);
+    assert.ok(word.root.form, `${word.id} root form`);
+    assert.ok(word.root.note, `${word.id} root note`);
+    assert.ok(['object', 'scene', 'action', 'place', 'abstract'].includes(word.visual.kind), `${word.id} visual kind`);
+  }
+  const visualSeed = seed.filter((word) => word.visual.kind !== 'abstract').length;
+  assert.ok(visualSeed / seed.length >= 0.3 && visualSeed / seed.length <= 0.5, `seed visual ratio ${visualSeed}/${seed.length}`);
+});
+
+test('配图覆盖：直接可画 + 场景候选 = 40% 预算，且低于全库', () => {
+  assert.equal(coverage.total, 2607);
+  assert.ok(coverage.visualizable > 0);
+  assert.ok(coverage.sceneCandidates > 0);
+  assert.equal(coverage.visualizable + coverage.sceneCandidates, 1043);
+  assert.ok(Math.abs(coverage.budgetRatio - 0.4) < 0.001);
+  assert.ok(coverage.ratio < coverage.budgetRatio);
+});
+
+test('SRS：错词优先、到期优先、掌握词降权', () => {
+  const state = SRS.createState(1000);
+  const now = 10 * DAY;
+  SRS.review(state, 'wrong', false, { now: now - 1000, type: 'meaning' });
+  SRS.review(state, 'due', true, { now: now - 2 * DAY, type: 'meaning' });
+  const wrongWeight = SRS.weightFor(SRS.wordState(state, 'wrong'), now);
+  const dueWeight = SRS.weightFor(SRS.wordState(state, 'due'), now);
+  const mastered = { box: 6, due: now + 100 * DAY, seen: 10, correct: 9, wrong: 0, streak: 5 };
+  const masteredWeight = SRS.weightFor(mastered, now);
+  assert.ok(wrongWeight > dueWeight, `${wrongWeight} > ${dueWeight}`);
+  assert.ok(dueWeight > masteredWeight, `${dueWeight} > ${masteredWeight}`);
+});
+
+test('SRS：答错 5 分钟回队列，答对按盒位升档', () => {
+  const state = SRS.createState(0);
+  const now = 1_000_000;
+  const wrong = SRS.review(state, 'alpha', false, { now, type: 'spelling' });
+  assert.equal(wrong.box, 0);
+  assert.equal(wrong.wrong, 1);
+  assert.equal(wrong.due, now + SRS.WRONG_RETRY_MS);
+  const wrongSnapshot = { ...wrong };
+  const correct = SRS.review(state, 'alpha', true, { now, type: 'spelling' });
+  assert.equal(correct.box, 1);
+  assert.equal(correct.streak, 1);
+  assert.equal(correct.due, now + SRS.BOX_DAYS[1] * DAY);
+  assert.ok(SRS.masteryScore(correct) > SRS.masteryScore(wrongSnapshot));
+});
+
+test('SRS：加权抽题不重复，错词优先进入队列', () => {
+  const now = Date.now();
+  const state = SRS.createState(now);
+  const items = DATA.core.slice(0, 40).map((entry) => ({ id: entry.w.toLowerCase() }));
+  for (const item of items.slice(0, 8)) SRS.review(state, item.id, false, { now: now - DAY, type: 'meaning' });
+  const picked = SRS.selectWords(items, state, now, 15, Q.mulberry32(7));
+  assert.equal(picked.length, 15);
+  assert.equal(new Set(picked.map((item) => item.id)).size, 15);
+  assert.ok(picked.some((item) => items.slice(0, 8).some((wrong) => wrong.id === item.id)));
+});
+
+test('SRS：掌握度统计覆盖已见、已掌握、到期、薄弱', () => {
+  const now = Date.now();
+  const state = SRS.createState(now);
+  SRS.review(state, 'a', true, { now: now - 10 * DAY, type: 'meaning' });
+  SRS.review(state, 'b', false, { now, type: 'meaning' });
+  const stats = SRS.masteryStats([{ id: 'a' }, { id: 'b' }, { id: 'c' }], state, now);
+  assert.equal(stats.total, 3);
+  assert.equal(stats.seen, 2);
+  assert.equal(stats.due, 1);
+  assert.equal(stats.weak, 1);
+  assert.ok(stats.accuracy > 0 && stats.accuracy < 1);
+});
+
+test('题目：选义 / 选词各有 4 个唯一选项和 1 个正确答案', () => {
+  const pool = DATA.core.slice(0, 60).map((entry) => ({
+    id: entry.w.toLowerCase(),
+    word: entry.w,
+    phonetic: entry.p,
+    meaning: entry.m,
+    pos: entry.pos,
+    band: entry.b,
+    freqRank: entry.f
+  }));
+  const item = pool[0];
+  for (const question of [Q.makeMeaningQuestion(item, pool, Q.mulberry32(1)), Q.makeWordQuestion(item, pool, Q.mulberry32(2))]) {
+    assert.equal(question.options.length, 4);
+    assert.equal(question.options.filter((option) => option.correct).length, 1);
+    assert.equal(new Set(question.options.map((option) => option.text)).size, 4);
+  }
+});
+
+test('题目：拼写比较忽略大小写与首尾空格，但不接受错词', () => {
+  assert.equal(Q.spellingMatches('  Assignment ', 'assignment'), true);
+  assert.equal(Q.spellingMatches('assignmnet', 'assignment'), false);
+  assert.equal(Q.spellingMatches('', 'assignment'), false);
+});
+
+test('题目：句子排序带原句词块与译文，同义替换有 4 个选项', () => {
+  const seed = wordsDoc.words.find((word) => word.seed);
+  const order = Q.makeOrderQuestion(seed, Q.mulberry32(3));
+  assert.ok(order);
+  assert.deepEqual(order.answer, Q.tokenizeSentence(seed.examples[0].en));
+  assert.equal(order.chips.length, order.answer.length);
+  assert.ok(order.translation);
+
+  const seedPool = wordsDoc.words.filter((word) => word.seed);
+  const synonym = Q.makeSynonymQuestion(seed, seedPool, Q.mulberry32(4));
+  assert.ok(synonym);
+  assert.equal(synonym.options.length, 4);
+  assert.equal(synonym.options.filter((option) => option.correct).length, 1);
+});
+
+test('题目：连线题 4 组，答案与释义各自打乱', () => {
+  const items = wordsDoc.words.filter((word) => word.seed).slice(0, 4);
+  const question = Q.makeMatchQuestion(items, Q.mulberry32(5));
+  assert.equal(question.pairs.length, 4);
+  assert.equal(question.meanings.length, 4);
+  assert.equal(new Set(question.pairs.map((pair) => pair.id)).size, 4);
+  assert.deepEqual(new Set(question.pairs.map((pair) => pair.id)), new Set(question.meanings.map((pair) => pair.id)));
+});
+
+test('题集覆盖 7 种题型所需的数据', () => {
+  const all = DATA.packs.flatMap((pack) => pack.words);
+  assert.ok(all.some((word) => word.examples && word.examples[0]));
+  assert.ok(all.some((word) => word.synonyms && word.synonyms.length));
+  assert.ok(all.filter((word) => word.visual && word.visual.kind !== 'abstract').length >= 20);
+});

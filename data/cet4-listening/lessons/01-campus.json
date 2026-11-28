@@ -1,0 +1,165 @@
+{
+  "id": "campus",
+  "title": "校园学习",
+  "subtitle": "Campus & Study",
+  "emoji": "🎓",
+  "color": "#7c5cff",
+  "words": [
+    {
+      "word": "assignment",
+      "pos": "n.",
+      "meaning": "作业；任务；分配",
+      "root": "as- + sign(标记) + -ment",
+      "rootNote": "sign 表示标记、签写；assign 是把任务标记给某人，-ment 是名词后缀，合起来就是分配下来的任务或作业。",
+      "collocations": ["hand in an assignment", "a writing assignment"],
+      "examples": [
+        { "en": "The professor gave us a writing assignment due on Friday.", "zh": "教授给我们布置了一项周五截止的写作作业。" }
+      ],
+      "synonyms": ["task", "homework"],
+      "visual": { "kind": "object", "category": "paper", "emoji": "📝" }
+    },
+    {
+      "word": "seminar",
+      "pos": "n.",
+      "meaning": "研讨会；专题讨论课",
+      "root": "semin-(种子) + -ar",
+      "rootNote": "拉丁 seminarium 原指苗圃，semin- 是种子；把问题像种子一样播下、一起讨论的课，就是研讨课。",
+      "collocations": ["attend a seminar", "a research seminar"],
+      "examples": [
+        { "en": "She presented her survey results at the research seminar.", "zh": "她在研究研讨课上展示了调查结果。" }
+      ],
+      "synonyms": ["workshop", "discussion"],
+      "visual": { "kind": "abstract", "category": "event" }
+    },
+    {
+      "word": "deadline",
+      "pos": "n.",
+      "meaning": "截止日期；最后期限",
+      "root": "dead(死) + line(线)",
+      "rootNote": "dead + line 直译是“死线”。它来自监狱里不可越过的界线，后来引申为不能拖延的最后期限。",
+      "collocations": ["meet the deadline", "extend the deadline"],
+      "examples": [
+        { "en": "We worked late to meet the deadline for the group project.", "zh": "为了赶上小组项目的截止日期，我们工作到很晚。" }
+      ],
+      "synonyms": ["time limit", "due date"],
+      "visual": { "kind": "abstract", "category": "time" }
+    },
+    {
+      "word": "scholarship",
+      "pos": "n.",
+      "meaning": "奖学金；学术研究",
+      "root": "scholar(学者) + -ship(身份/状态)",
+      "rootNote": "scholar 是学者，-ship 表示身份或状态；学者的身份与学术成就，也指资助学业的奖学金。",
+      "collocations": ["apply for a scholarship", "a full scholarship"],
+      "examples": [
+        { "en": "She won a full scholarship to study abroad next year.", "zh": "她获得了明年出国留学的全额奖学金。" }
+      ],
+      "synonyms": ["grant", "award"],
+      "visual": { "kind": "object", "category": "award", "emoji": "🎓" }
+    },
+    {
+      "word": "dormitory",
+      "pos": "n.",
+      "meaning": "宿舍",
+      "root": "dorm-(睡) + -itory(场所)",
+      "rootNote": "拉丁 dormire 是睡觉，-itory 表示场所；睡觉的地方就是宿舍。",
+      "collocations": ["a student dormitory", "live in a dormitory"],
+      "examples": [
+        { "en": "The new dormitory is close to the library and the dining hall.", "zh": "新宿舍离图书馆和食堂很近。" }
+      ],
+      "synonyms": ["dorm", "residence hall"],
+      "visual": { "kind": "place", "category": "building", "emoji": "🏠" }
+    },
+    {
+      "word": "curriculum",
+      "pos": "n.",
+      "meaning": "课程体系；全部课程",
+      "root": "curr/curs(跑) + -culum",
+      "rootNote": "拉丁 currere 是跑；curriculum 原指跑道，引申为一门课程要走完的路线，即课程体系。",
+      "collocations": ["the school curriculum", "design a curriculum"],
+      "examples": [
+        { "en": "The school added coding to its curriculum this year.", "zh": "学校今年在课程体系中加入了编程。" }
+      ],
+      "synonyms": ["syllabus", "course of study"],
+      "visual": { "kind": "abstract", "category": "education" }
+    },
+    {
+      "word": "semester",
+      "pos": "n.",
+      "meaning": "学期",
+      "root": "semi-(半) + -mester(月)",
+      "rootNote": "拉丁 semen(sis) 指六个月；semi- 是半，mester 是月，合起来表示约半年的学期。",
+      "collocations": ["this semester", "the spring semester"],
+      "examples": [
+        { "en": "I plan to take two elective courses this semester.", "zh": "这学期我打算选两门选修课。" }
+      ],
+      "synonyms": ["term"],
+      "visual": { "kind": "object", "category": "calendar", "emoji": "📅" }
+    },
+    {
+      "word": "revise",
+      "pos": "v.",
+      "meaning": "复习；修订",
+      "root": "re-(再) + vis(看)",
+      "rootNote": "re- 是再，vis 是看；再看一遍，既指复习，也指修订文稿。",
+      "collocations": ["revise for an exam", "revise a draft"],
+      "examples": [
+        { "en": "I need to revise my notes before the listening test.", "zh": "听力测试前我需要复习笔记。" }
+      ],
+      "synonyms": ["review", "edit"],
+      "visual": { "kind": "abstract", "category": "study" }
+    },
+    {
+      "word": "submit",
+      "pos": "v.",
+      "meaning": "提交；屈服",
+      "root": "sub-(下) + mit(送)",
+      "rootNote": "sub- 是在下，mit 是送；把东西送到上级手里就是提交，也引申为屈服。",
+      "collocations": ["submit an application", "submit the report"],
+      "examples": [
+        { "en": "Please submit your application before the end of the month.", "zh": "请在本月底前提交申请。" }
+      ],
+      "synonyms": ["hand in", "turn in"],
+      "visual": { "kind": "abstract", "category": "action" }
+    },
+    {
+      "word": "enroll",
+      "pos": "v.",
+      "meaning": "注册；报名；招收",
+      "root": "en-(进入) + roll(名单)",
+      "rootNote": "en- 是使进入，roll 是名单；把名字写进名单，就是注册或报名。",
+      "collocations": ["enroll in a course", "enroll new students"],
+      "examples": [
+        { "en": "More than 300 students enrolled in the online course.", "zh": "超过 300 名学生注册了这门在线课程。" }
+      ],
+      "synonyms": ["register", "sign up"],
+      "visual": { "kind": "abstract", "category": "action" }
+    },
+    {
+      "word": "graduate",
+      "pos": "v./n.",
+      "meaning": "毕业；毕业生",
+      "root": "grad(步) + -uate",
+      "rootNote": "拉丁 gradus 是步、等级；graduare 是使达到等级，完成学业就是毕业。",
+      "collocations": ["graduate from college", "a recent graduate"],
+      "examples": [
+        { "en": "He will graduate from college with a degree in economics.", "zh": "他即将大学毕业，获得经济学学位。" }
+      ],
+      "synonyms": ["finish school", "alumnus"],
+      "visual": { "kind": "action", "category": "people", "emoji": "🎓" }
+    },
+    {
+      "word": "faculty",
+      "pos": "n.",
+      "meaning": "全体教员；院系；能力",
+      "root": "fac(做) + -ulty",
+      "rootNote": "拉丁 facultas 是能力，fac 是做；能做事的本领。大学里指拥有专业能力的全体教员或院系。",
+      "collocations": ["faculty members", "the faculty of arts"],
+      "examples": [
+        { "en": "The faculty voted to change the grading system.", "zh": "全体教员投票决定改变评分制度。" }
+      ],
+      "synonyms": ["staff", "teaching body"],
+      "visual": { "kind": "abstract", "category": "people" }
+    }
+  ]
+}

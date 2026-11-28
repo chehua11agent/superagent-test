@@ -1,0 +1,223 @@
+// 听力词汇系统 · 题目生成
+// 无依赖；浏览器与 Node 测试共用。
+(function (root) {
+  'use strict';
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function random() {
+      a += 0x6d2b79f5;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(items, rng = Math.random) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function normalizeAnswer(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFKC')
+      .replace(/[^a-z0-9' -]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function spellingMatches(value, answer) {
+    return normalizeAnswer(value) === normalizeAnswer(answer);
+  }
+
+  function uniqueOptions(correct, candidates, pickText, count, rng) {
+    const options = [{ text: correct, correct: true }];
+    const seen = new Set([correct]);
+    for (const candidate of shuffle(candidates, rng)) {
+      const text = pickText(candidate);
+      if (!text || seen.has(text)) continue;
+      options.push({ text, correct: false });
+      seen.add(text);
+      if (options.length >= count) break;
+    }
+    return shuffle(options, rng);
+  }
+
+  function sameBandPool(item, pool) {
+    const samePos = pool.filter((candidate) => candidate.id !== item.id && candidate.pos && candidate.pos === item.pos);
+    const sameBand = samePos.filter((candidate) => Math.abs((candidate.band || 3) - (item.band || 3)) <= 1);
+    return sameBand.length >= 6 ? sameBand : samePos.length >= 6 ? samePos : pool.filter((candidate) => candidate.id !== item.id);
+  }
+
+  function makeMeaningQuestion(item, pool, rng) {
+    const candidates = sameBandPool(item, pool).filter((candidate) => candidate.meaning && candidate.meaning !== item.meaning);
+    return {
+      type: 'meaning',
+      title: '听音选义',
+      prompt: '听发音，选出最贴近的中文意思',
+      item,
+      audio: item.word,
+      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng),
+      explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
+    };
+  }
+
+  function makeWordQuestion(item, pool, rng) {
+    const candidates = sameBandPool(item, pool).filter((candidate) => candidate.word && candidate.word !== item.word);
+    return {
+      type: 'word',
+      title: '听音选词',
+      prompt: '听发音，选出你听到的单词',
+      item,
+      audio: item.word,
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng),
+      explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
+    };
+  }
+
+  function makeSpellingQuestion(item) {
+    return {
+      type: 'spelling',
+      title: '听音拼写',
+      prompt: '听发音，把单词完整拼出来（输入框，无字母块）',
+      item,
+      audio: item.word,
+      answer: item.word,
+      hint: item.meaning,
+      explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
+    };
+  }
+
+  function tokenizeSentence(sentence) {
+    return String(sentence || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function makeOrderQuestion(item, rng) {
+    const example = item.examples && item.examples[0];
+    if (!example) return null;
+    const answer = tokenizeSentence(example.en);
+    if (answer.length < 4 || answer.length > 16) return null;
+    let chips = shuffle(answer, rng);
+    let guard = 0;
+    while (chips.join(' ') === answer.join(' ') && guard < 10) {
+      chips = shuffle(answer, rng);
+      guard += 1;
+    }
+    return {
+      type: 'order',
+      title: '句子排序',
+      prompt: '听句子，把打乱的词块排成正确顺序',
+      item,
+      audio: example.en,
+      answer,
+      chips,
+      translation: example.zh,
+      explanation: `${example.en} — ${example.zh}`
+    };
+  }
+
+  function makeSynonymQuestion(item, pool, rng) {
+    if (!item.synonyms || !item.synonyms.length) return null;
+    const example = (item.examples && item.examples[0]) || null;
+    const correct = item.synonyms[0];
+    const candidates = [];
+    for (const candidate of pool) {
+      if (candidate.id === item.id) continue;
+      for (const synonym of candidate.synonyms || []) {
+        if (synonym.toLowerCase() !== correct.toLowerCase() && synonym.toLowerCase() !== item.word.toLowerCase()) {
+          candidates.push({ text: synonym });
+        }
+      }
+    }
+    const options = uniqueOptions(correct, candidates, (candidate) => candidate.text, 4, rng);
+    if (options.length < 3) return null;
+    return {
+      type: 'synonym',
+      title: '同义替换',
+      prompt: example ? '听句子，选出与句中划线词意思最接近的选项' : '听发音，选出最接近的同义词',
+      item,
+      audio: example ? example.en : item.word,
+      sentence: example ? example.en : '',
+      sentenceZh: example ? example.zh : '',
+      target: item.word,
+      options,
+      explanation: `${item.word} ≈ ${correct}${item.synonymGroup ? `；${item.synonymGroup}` : ''}`
+    };
+  }
+
+  function makeMatchQuestion(items, rng) {
+    if (items.length < 4) return null;
+    const picked = shuffle(items, rng).slice(0, 4);
+    const pairs = picked.map((item, index) => ({
+      id: `${item.id}-${index}`,
+      word: item.word,
+      meaning: item.meaning,
+      phonetic: item.phonetic,
+      item
+    }));
+    return {
+      type: 'match',
+      title: '听音连线',
+      prompt: '先点发音，再点对应的中文意思；四组全部连上才算完成',
+      pairs,
+      meanings: shuffle(pairs, rng),
+      explanation: '连线题按整组计分，连错会重新打开。'
+    };
+  }
+
+  function makeSeeQuestion(item) {
+    return {
+      type: 'see',
+      title: '听音看义',
+      prompt: '听发音，看单词 + 词义；按真实感受自评',
+      item,
+      audio: item.word,
+      reveal: true,
+      explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
+    };
+  }
+
+  function buildQuestion(type, item, pool, rng) {
+    switch (type) {
+      case 'meaning':
+        return makeMeaningQuestion(item, pool, rng);
+      case 'word':
+        return makeWordQuestion(item, pool, rng);
+      case 'spelling':
+        return makeSpellingQuestion(item);
+      case 'order':
+        return makeOrderQuestion(item, rng);
+      case 'synonym':
+        return makeSynonymQuestion(item, pool, rng);
+      case 'see':
+        return makeSeeQuestion(item);
+      default:
+        return makeMeaningQuestion(item, pool, rng);
+    }
+  }
+
+  root.ListeningQuestions = {
+    mulberry32,
+    shuffle,
+    normalizeAnswer,
+    spellingMatches,
+    tokenizeSentence,
+    makeMeaningQuestion,
+    makeWordQuestion,
+    makeSpellingQuestion,
+    makeOrderQuestion,
+    makeSynonymQuestion,
+    makeMatchQuestion,
+    makeSeeQuestion,
+    buildQuestion
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

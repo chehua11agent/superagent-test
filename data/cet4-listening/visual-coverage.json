@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-11-28",
+  "total": 2607,
+  "visualizable": 566,
+  "sceneCandidates": 477,
+  "budgetTotal": 1043,
+  "budgetRatio": 0.4001,
+  "ratio": 0.2171,
+  "seedTotal": 72,
+  "seedVisualizable": 27,
+  "byCategory": {
+    "action": 115,
+    "place": 22,
+    "plant": 34,
+    "emotion": 33,
+    "transport": 31,
+    "device": 59,
+    "food": 18,
+    "nature": 99,
+    "home": 22,
+    "color": 22,
+    "object": 8,
+    "sport": 18,
+    "person": 30,
+    "concept": 1,
+    "animal": 45,
+    "body": 4,
+    "clothing": 5
+  },
+  "byPos": {
+    "v.": 368,
+    "n.": 1709,
+    "adv.": 63,
+    "adj.": 429,
+    "other": 3,
+    "prep.": 11,
+    "n./v.": 10,
+    "num.": 1,
+    "v./n.": 2,
+    "conj.": 6,
+    "adj./n.": 1,
+    "n./adj.": 1,
+    "pron.": 3
+  },
+  "byBand": {
+    "band2": 693,
+    "band1": 356,
+    "band4": 404,
+    "band3": 629,
+    "band5": 525
+  },
+  "sampleByCategory": {
+    "place": [
+      "accommodation",
+      "destination",
+      "dormitory",
+      "platform"
+    ],
+    "object": [
+      "assignment",
+      "career",
+      "contract",
+      "passport",
+      "resume",
+      "salary",
+      "scholarship",
+      "semester"
+    ],
+    "nature": [
+      "atmosphere",
+      "environment",
+      "nature",
+      "planet",
+      "pollution"
+    ],
+    "concept": [
+      "balance"
+    ],
+    "person": [
+      "community",
+      "graduate",
+      "negotiate"
+    ],
+    "device": [
+      "device",
+      "mobile",
+      "network",
+      "screen",
+      "technology"
+    ],
+    "transport": [
+      "luggage"
+    ]
+  },
+  "method": "基于 ECDICT 词性与中英文释义的具体名词/动作/自然场景关键词打分，得到可直接描绘的词；再从高频抽象词中按频段补足到 40% 预算，作为需要场景化/隐喻化美术方向的候选。聚合比例用于估算工作量；逐词 visual 标记是启发式的，只有 72 个种子词经过人工确认，不能直接当最终配图清单。",
+  "limits": [
+    "启发式分类会漏掉需要文化语境的词（如 campus、deadline 的视觉转喻），也会误判多义词。",
+    "可直接描绘约 22%；把高频抽象词的场景化候选算上，配图预算约 40%。候选词必须人工复核后才能进入最终图库。",
+    "配图只覆盖可视词；抽象词走词根 + 搭配 + 例句的“词 DNA”卡片。"
+  ]
+}

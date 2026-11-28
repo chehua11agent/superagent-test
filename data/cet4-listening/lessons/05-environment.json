@@ -1,0 +1,165 @@
+{
+  "id": "environment",
+  "title": "环境自然",
+  "subtitle": "Environment & Nature",
+  "emoji": "🌍",
+  "color": "#4ade80",
+  "words": [
+    {
+      "word": "environment",
+      "pos": "n.",
+      "meaning": "环境；外界；周围状况",
+      "root": "en-(在内) + viron(环绕) + -ment",
+      "rootNote": "en- 是在内，viron 是环绕；把我们围在中间的一切，就是环境。",
+      "collocations": ["protect the environment", "a quiet environment"],
+      "examples": [
+        { "en": "The campaign aims to protect the environment in coastal cities.", "zh": "这项运动旨在保护沿海城市的环境。" }
+      ],
+      "synonyms": ["surroundings", "setting"],
+      "visual": { "kind": "place", "category": "nature", "emoji": "🌍" }
+    },
+    {
+      "word": "pollution",
+      "pos": "n.",
+      "meaning": "污染；污染物",
+      "root": "pollut(弄脏) + -ion",
+      "rootNote": "拉丁 polluere 是弄脏，-ion 是名词后缀；被弄脏的状态就是污染。",
+      "collocations": ["air pollution", "reduce pollution"],
+      "examples": [
+        { "en": "The city is trying to cut air pollution from traffic.", "zh": "这座城市正努力减少交通造成的大气污染。" }
+      ],
+      "synonyms": ["contamination", "dirt"],
+      "visual": { "kind": "scene", "category": "nature", "emoji": "🏭" }
+    },
+    {
+      "word": "pollute",
+      "pos": "v.",
+      "meaning": "污染；弄脏；玷污",
+      "root": "pollut(弄脏) + -e",
+      "rootNote": "拉丁 polluere 是弄脏；把干净的水、空气或土地弄脏，就是污染。",
+      "collocations": ["pollute the river", "pollute the air"],
+      "examples": [
+        { "en": "Factories along the river used to pollute the water.", "zh": "河边的工厂过去常常污染河水。" }
+      ],
+      "synonyms": ["contaminate", "dirty"],
+      "visual": { "kind": "abstract", "category": "action" }
+    },
+    {
+      "word": "sustain",
+      "pos": "v.",
+      "meaning": "维持；支撑；遭受",
+      "root": "sus-(在下) + tain(握持)",
+      "rootNote": "sus- 是在下，tain 是握持；从下面托住、让某物继续存在，就是维持或支撑。",
+      "collocations": ["sustain growth", "sustain life"],
+      "examples": [
+        { "en": "The soil can sustain crops only if it is healthy.", "zh": "只有健康的土壤才能维持作物生长。" }
+      ],
+      "synonyms": ["maintain", "support"],
+      "visual": { "kind": "abstract", "category": "action" }
+    },
+    {
+      "word": "nature",
+      "pos": "n.",
+      "meaning": "自然；本性；性质",
+      "root": "nat(出生) + -ure",
+      "rootNote": "拉丁 nasci 是出生，nat 是出生；天生如此的东西就是本性，天地间天生的一切就是自然。",
+      "collocations": ["in nature", "human nature"],
+      "examples": [
+        { "en": "Spending time in nature can help reduce stress.", "zh": "在大自然中待一段时间有助于减轻压力。" }
+      ],
+      "synonyms": ["the outdoors", "character"],
+      "visual": { "kind": "scene", "category": "nature", "emoji": "🌳" }
+    },
+    {
+      "word": "climate",
+      "pos": "n.",
+      "meaning": "气候；风气；气氛",
+      "root": "clima(倾斜/区域) + -ate",
+      "rootNote": "希腊 klima 指地球倾斜带来的不同地带；一个地方长期的天气状态就是气候，也可比喻社会气氛。",
+      "collocations": ["climate change", "a mild climate"],
+      "examples": [
+        { "en": "Climate change is affecting rainfall around the world.", "zh": "气候变化正在影响全球的降雨。" }
+      ],
+      "synonyms": ["weather pattern", "atmosphere"],
+      "visual": { "kind": "abstract", "category": "nature" }
+    },
+    {
+      "word": "planet",
+      "pos": "n.",
+      "meaning": "行星；星球",
+      "root": "plan(漫游) + -et",
+      "rootNote": "希腊 planetes 是“漫游者”；古人看到天上会移动的星星，就叫它们行星。",
+      "collocations": ["save the planet", "on another planet"],
+      "examples": [
+        { "en": "We need to use less energy to protect the planet.", "zh": "我们需要少用能源来保护地球。" }
+      ],
+      "synonyms": ["world", "globe"],
+      "visual": { "kind": "object", "category": "space", "emoji": "🪐" }
+    },
+    {
+      "word": "resource",
+      "pos": "n.",
+      "meaning": "资源；财力；办法",
+      "root": "re-(再) + source(源泉)",
+      "rootNote": "re- 是再，source 是源泉；可以反复取用的源泉，就是资源。",
+      "collocations": ["natural resources", "use resources wisely"],
+      "examples": [
+        { "en": "The region is rich in natural resources such as water and coal.", "zh": "该地区水资源和煤炭等自然资源丰富。" }
+      ],
+      "synonyms": ["asset", "supply"],
+      "visual": { "kind": "abstract", "category": "nature" }
+    },
+    {
+      "word": "conservation",
+      "pos": "n.",
+      "meaning": "保护；保存；节约",
+      "root": "con-(共同) + serv(保存) + -ation",
+      "rootNote": "con- 是共同，serv 是保存；大家一起把资源保存下来，就是保护或节约。",
+      "collocations": ["wildlife conservation", "energy conservation"],
+      "examples": [
+        { "en": "The group works on wildlife conservation in the mountains.", "zh": "这个团体在山里从事野生动物保护工作。" }
+      ],
+      "synonyms": ["protection", "preservation"],
+      "visual": { "kind": "abstract", "category": "nature" }
+    },
+    {
+      "word": "global",
+      "pos": "adj.",
+      "meaning": "全球的；整体的；全面的",
+      "root": "glob(球) + -al",
+      "rootNote": "globe 是球、地球，-al 是形容词后缀；覆盖整个地球的，就是全球的。",
+      "collocations": ["global warming", "a global issue"],
+      "examples": [
+        { "en": "Food waste is a global problem, not just a local one.", "zh": "食物浪费是全球性问题，不只是地方问题。" }
+      ],
+      "synonyms": ["worldwide", "international"],
+      "visual": { "kind": "abstract", "category": "concept" }
+    },
+    {
+      "word": "atmosphere",
+      "pos": "n.",
+      "meaning": "大气；空气；气氛",
+      "root": "atmo(气) + sphere(球)",
+      "rootNote": "atmo 是气，sphere 是球；包住地球的一层气体就是大气，也可指一个地方的气氛。",
+      "collocations": ["the earth's atmosphere", "a relaxed atmosphere"],
+      "examples": [
+        { "en": "The restaurant has a relaxed atmosphere and soft music.", "zh": "这家餐厅气氛轻松，放着轻音乐。" }
+      ],
+      "synonyms": ["air", "mood"],
+      "visual": { "kind": "scene", "category": "nature", "emoji": "☁️" }
+    },
+    {
+      "word": "consume",
+      "pos": "v.",
+      "meaning": "消耗；消费；吃喝",
+      "root": "con-(完全) + sum(拿) + -e",
+      "rootNote": "con- 是完全，sum 是拿；把东西完全拿走、用掉，就是消耗或消费。",
+      "collocations": ["consume energy", "consume less water"],
+      "examples": [
+        { "en": "Older machines tend to consume more energy.", "zh": "旧机器往往消耗更多能源。" }
+      ],
+      "synonyms": ["use up", "spend"],
+      "visual": { "kind": "abstract", "category": "action" }
+    }
+  ]
+}

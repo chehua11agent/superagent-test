@@ -1,0 +1,1413 @@
+/* LISTEN//CET4 — 本地听力词汇练习页
+ * 纯前端、零依赖；数据来自 data.js，SRS 与题目生成分别见 srs.js / questions.js。
+ */
+(function () {
+  'use strict';
+
+  const DATA = window.LISTENING_DATA;
+  const SRS = window.ListeningSRS;
+  const Q = window.ListeningQuestions;
+  const STORE_KEY = 'cet4-listening-v1';
+  const AUTOMATION = Boolean(navigator.webdriver);
+  const DAY_MS = SRS.DAY_MS;
+
+  if (!DATA || !SRS || !Q) {
+    document.getElementById('app').innerHTML = '<div class="fatal">数据或脚本加载失败，请确认 data.js / srs.js / questions.js 与 index.html 在同一目录。</div>';
+    return;
+  }
+
+  const esc = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  const pct = (value) => `${Math.round((value || 0) * 100)}%`;
+
+  function buildWordIndex() {
+    const core = DATA.core.map((entry) => ({
+      id: entry.w.toLowerCase(),
+      word: entry.w,
+      phonetic: entry.p,
+      meaning: entry.m,
+      pos: entry.pos,
+      freqRank: entry.f,
+      band: entry.b,
+      theme: entry.t,
+      visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
+      visualTier: entry.tier,
+      root: null,
+      collocations: [],
+      examples: [],
+      synonyms: [],
+      seed: false,
+      lesson: null
+    }));
+    const coreMap = new Map(core.map((item) => [item.id, item]));
+    const seedMap = new Map();
+    const packs = DATA.packs.map((pack) => {
+      const words = pack.words.map((raw) => {
+        const base = coreMap.get(raw.w.toLowerCase());
+        const merged = Object.assign({}, base, {
+          word: raw.w,
+          phonetic: raw.p,
+          meaning: raw.m,
+          pos: raw.pos,
+          freqRank: raw.f,
+          band: raw.b,
+          theme: raw.t,
+          root: raw.root,
+          collocations: raw.collocations || [],
+          examples: raw.examples || [],
+          synonyms: raw.synonyms || [],
+          visual: raw.visual,
+          visualTier: raw.visual && raw.visual.kind !== 'abstract' ? 'direct' : 'abstract',
+          seed: true,
+          lesson: pack.id
+        });
+        seedMap.set(merged.id, merged);
+        return merged;
+      });
+      return Object.assign({}, pack, { words });
+    });
+    const all = core.map((item) => seedMap.get(item.id) || item);
+    return { all, core, packs, byId: new Map(all.map((item) => [item.id, item])), seedMap };
+  }
+
+  const INDEX = buildWordIndex();
+  const ALL = INDEX.all;
+  const PACKS = INDEX.packs;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return SRS.createState();
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version === SRS.VERSION) return parsed;
+    } catch (error) {
+      console.warn('读取进度失败', error);
+    }
+    return SRS.createState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (error) {
+      console.warn('保存进度失败', error);
+    }
+  }
+
+  function demoState() {
+    const now = Date.now();
+    const s = SRS.createState(now);
+    const seen = ALL.slice(0, 980);
+    seen.forEach((item, index) => {
+      const ws = SRS.createWordState();
+      const correct = 5 + (index % 7);
+      const wrong = index % 5;
+      ws.seen = correct + wrong;
+      ws.correct = correct;
+      ws.wrong = wrong;
+      ws.box = 1 + (index % 5);
+      ws.streak = index % 6;
+      ws.lastSeen = now - (index % 12) * DAY_MS;
+      ws.due = index % 3 === 0 ? now - (1 + (index % 5)) * DAY_MS : now + (index % 9) * DAY_MS;
+      s.words[item.id] = ws;
+    });
+    for (const item of ALL.filter((entry) => entry.seed)) {
+      const ws = s.words[item.id] || SRS.createWordState();
+      ws.seen = Math.max(ws.seen, 6);
+      ws.correct = Math.max(ws.correct, 5);
+      ws.wrong = Math.max(ws.wrong, 1);
+      ws.box = Math.max(ws.box, 4);
+      ws.streak = Math.max(ws.streak, 3);
+      s.words[item.id] = ws;
+    }
+    const rates = { meaning: 0.81, word: 0.74, spelling: 0.68, order: 0.58, synonym: 0.63, match: 0.72, see: 0.86 };
+    const byType = {};
+    for (const [type, rate] of Object.entries(rates)) {
+      const total = 22 + (type.length % 5) * 4;
+      byType[type] = { total, correct: Math.round(total * rate) };
+    }
+    s.history = { total: 186, correct: 143, byType, daily: {} };
+    for (let i = 0; i < 7; i += 1) {
+      const key = SRS.dayKey(now - i * DAY_MS);
+      s.history.daily[key] = { total: 18 + (i % 4) * 6, correct: 14 + (i % 3) * 4 };
+    }
+    s.createdAt = now - 6 * DAY_MS;
+    s.day = 7;
+    return s;
+  }
+
+  const params = new URLSearchParams(location.search);
+  let state = params.get('demo') === '1' ? demoState() : loadState();
+  let screen = 'home';
+  let session = null;
+  let detailId = null;
+  let voices = [];
+  let rng = Q.mulberry32(Date.now() % 0xffffff);
+  let toastTimer = null;
+  let speaking = false;
+
+  const ui = {
+    libraryQuery: '',
+    libraryFilter: 'all',
+    libraryLimit: 80,
+    settingsNote: ''
+  };
+
+  function todayKey() {
+    return SRS.dayKey(Date.now());
+  }
+
+  function streakDays() {
+    let streak = 0;
+    const now = Date.now();
+    for (let i = 0; i < 365; i += 1) {
+      const key = SRS.dayKey(now - i * DAY_MS);
+      const day = state.history.daily[key];
+      if (day && day.total > 0) streak += 1;
+      else if (i > 0) break;
+    }
+    return streak;
+  }
+
+  function currentDay() {
+    const elapsed = Math.floor((Date.now() - state.createdAt) / DAY_MS);
+    return Math.max(1, Math.min(15, elapsed + 1));
+  }
+
+  function stats() {
+    return SRS.masteryStats(ALL, state, Date.now());
+  }
+
+  function packStats(pack) {
+    return SRS.masteryStats(pack.words, state, Date.now());
+  }
+
+  function displayVoiceName(voice) {
+    return `${voice.name.replace(/Microsoft |Google /g, '')} · ${voice.lang}`;
+  }
+
+  function refreshVoices() {
+    if (!('speechSynthesis' in window)) {
+      voices = [];
+      return;
+    }
+    voices = window.speechSynthesis.getVoices().filter((voice) => /^en/i.test(voice.lang));
+    if (!state.settings.voice && voices.length) {
+      const preferred = voices.find((voice) => /en-US/i.test(voice.lang)) || voices[0];
+      state.settings.voice = preferred.voiceURI;
+      saveState();
+    }
+    if (screen === 'settings') render();
+  }
+
+  function speak(text, options = {}) {
+    if (!text) return;
+    if (!('speechSynthesis' in window)) {
+      toast('当前浏览器不支持系统语音，请换 Chrome / Edge / Safari。');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voice = voices.find((item) => item.voiceURI === state.settings.voice) || voices[0];
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice ? voice.lang : 'en-US';
+      utterance.rate = options.rate || state.settings.rate || 0.9;
+      utterance.pitch = options.pitch || 1;
+      utterance.volume = typeof state.settings.volume === 'number' ? state.settings.volume : 1;
+      utterance.onstart = () => setSpeaking(true);
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      setSpeaking(false);
+      console.warn('TTS 播放失败', error);
+    }
+  }
+
+  function setSpeaking(value) {
+    speaking = value;
+    document.body.classList.toggle('is-speaking', value);
+  }
+
+  function toast(message) {
+    const node = document.getElementById('toast');
+    if (!node) return;
+    node.textContent = message;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
+  }
+
+  let audioContext = null;
+  function sfx(kind) {
+    if (!state.settings.sfx) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioContext = audioContext || new Ctx();
+      if (audioContext.state === 'suspended') audioContext.resume();
+      const now = audioContext.currentTime;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      if (kind === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (kind === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+    } catch (error) {
+      /* 音效失败不影响练习 */
+    }
+  }
+
+  function ringSvg(value, label, size = 132) {
+    const radius = size / 2 - 9;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - Math.max(0, Math.min(1, value)));
+    return `
+      <svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(label)} ${pct(value)}">
+        <circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="none" stroke-width="8" />
+        <circle class="ring-value" cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="none" stroke-width="8"
+          stroke-linecap="round" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+          transform="rotate(-90 ${size / 2} ${size / 2})" />
+        <text x="50%" y="48%" text-anchor="middle" class="ring-number">${pct(value)}</text>
+        <text x="50%" y="62%" text-anchor="middle" class="ring-label">${esc(label)}</text>
+      </svg>`;
+  }
+
+  function statCard(label, value, hint, tone = '') {
+    return `<div class="stat-card ${tone}"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(hint)}</small></div>`;
+  }
+
+  function visualBadge(item) {
+    if (!item.visual || item.visual.kind === 'abstract') {
+      return '<span class="badge badge-muted">词 DNA</span>';
+    }
+    return `<span class="badge badge-visual">${item.visual.kind === 'scene' ? '场景候选' : '可配图'}</span>`;
+  }
+
+  const CATEGORY_EMOJI = { person: '👤', body: '🫀', animal: '🐾', plant: '🌱', food: '🍽️', clothing: '🧥', home: '🏠', place: '📍', transport: '🚉', device: '🔌', nature: '🌿', sport: '🏅', action: '🏃', emotion: '💭', color: '🎨', object: '📦', concept: '✦', technology: '💻' };
+
+  function visualTile(item) {
+    if (!item.visual || item.visual.kind === 'abstract') {
+      return `
+        <div class="dna-visual">
+          <span class="dna-kicker">WORD DNA</span>
+          <strong>${esc(item.root && (item.root.form || item.root.note) ? '词根 + 搭配 + 例句' : '搭配 + 例句')}</strong>
+          <small>抽象词不硬配图，改用词根和语境建立联系。</small>
+        </div>`;
+    }
+    const emoji = item.visual.emoji || CATEGORY_EMOJI[item.visual.category] || '✦';
+    return `
+      <div class="visual-tile" data-category="${esc(item.visual.category || 'object')}">
+        <span class="visual-emoji" aria-hidden="true">${esc(emoji)}</span>
+        <span class="visual-caption">${esc(item.visual.category || 'visual')}</span>
+      </div>`;
+  }
+
+  function dnaBlock(item, compact = false) {
+    const root = item.root && (item.root.form || item.root.note)
+      ? `<div class="dna-line"><span>词根</span><strong>${esc(item.root.form || '')}</strong><p>${esc(item.root.note || item.root.meaning || '')}</p></div>`
+      : '';
+    const collocations = item.collocations && item.collocations.length
+      ? `<div class="dna-line"><span>搭配</span><div class="chips">${item.collocations.map((c) => `<em>${esc(c)}</em>`).join('')}</div></div>`
+      : '';
+    const example = item.examples && item.examples[0]
+      ? `<div class="dna-line"><span>例句</span><p class="example-en">${esc(item.examples[0].en)}</p><p class="example-zh">${esc(item.examples[0].zh)}</p></div>`
+      : '';
+    if (!root && !collocations && !example) {
+      if (compact) return '';
+      return `<div class="dna-empty">这个词的精讲卡还在下一批数据里：先用发音 + 释义建立第一遍联系。</div>`;
+    }
+    return `<div class="dna ${compact ? 'dna-compact' : ''}">${root}${collocations}${example}</div>`;
+  }
+
+  function exampleAudioButton(item) {
+    if (!item.examples || !item.examples[0]) return '';
+    return `<button class="ghost-btn small" data-action="play-example" data-id="${esc(item.id)}">听例句</button>`;
+  }
+
+  function renderHome() {
+    const s = stats();
+    const day = currentDay();
+    const streak = streakDays();
+    const due = s.due;
+    return `
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i> CET-4 · LISTENING VOCAB</span>
+          <h1>15 天，把耳朵<br /><em>叫醒。</em></h1>
+          <p class="lede">听音 → 词义 / 拼写。2607 个四级核心词按掌握度加权抽题，错词优先、按需 TTS；不做游戏，只做能每天打开的训练台。</p>
+          <div class="hero-actions">
+            <button class="primary big" data-action="start" data-mode="mix">开始今日 15 题 <span>→</span></button>
+            <button class="ghost" data-action="start" data-mode="spelling">只听写</button>
+          </div>
+          <div class="hero-meta">
+            <span>${DATA.meta.coreCount} 词库</span>
+            <span>${DATA.meta.seedCount} 精讲种子</span>
+            <span>${PACKS.length} 个主题包</span>
+            <span>${DATA.meta.coverage.visualizable} 个直接可配图</span>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-panel-head"><span>今日掌握度</span><span class="live-dot">LIVE</span></div>
+          <div class="hero-ring-wrap">
+            ${ringSvg(s.mastery, '全词库')}
+            <div class="hero-ring-side">
+              <div><strong>${s.seen}</strong><span>已见</span></div>
+              <div><strong>${s.mastered}</strong><span>已掌握</span></div>
+              <div><strong>${due}</strong><span>待复习</span></div>
+            </div>
+          </div>
+          <div class="day-progress">
+            <div class="day-progress-head"><span>DAY ${day} / 15</span><span>${streak} 天连续</span></div>
+            <div class="day-dots">${Array.from({ length: 15 }, (_, i) => `<i class="${i < day ? 'done' : i === day - 1 ? 'now' : ''}"></i>`).join('')}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stat-row">
+        ${statCard('今日待复习', due, '错词会优先回到队列', 'tone-cyan')}
+        ${statCard('已掌握', `${s.mastered}`, `占全库 ${pct(s.masteredRate)}`, 'tone-green')}
+        ${statCard('薄弱词', s.weak, '答错且掌握度低', 'tone-pink')}
+        ${statCard('总正确率', pct(s.accuracy), `${state.history.total} 次作答`, 'tone-violet')}
+      </section>
+
+      <section class="section-head">
+        <div><span class="eyebrow small">TODAY'S MIX</span><h2>今日混合训练</h2></div>
+        <span class="muted">加权抽题 · 错词优先 · 15 题一组</span>
+      </section>
+      <section class="mix-card">
+        <div class="mix-main">
+          <div class="mix-orbit" aria-hidden="true"><span></span><span></span><span></span><strong>15</strong></div>
+          <div>
+            <h3>听音选义 / 选词 / 拼写 / 排序 / 同义替换 / 连线 / 看义</h3>
+            <p>系统会从「未掌握 + 到期 + 错词」中抽题；答错后 5 分钟就回队列，答对按 1/3/7/14/30 天升档。</p>
+          </div>
+        </div>
+        <div class="mix-actions">
+          <button class="primary" data-action="start" data-mode="mix">开始</button>
+          <div class="type-chips">
+            ${['meaning', 'word', 'spelling', 'order', 'synonym', 'match', 'see'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', match: '连线', see: '看义' })[mode]}</button>`).join('')}
+          </div>
+        </div>
+      </section>
+
+      <section class="section-head">
+        <div><span class="eyebrow small">THEME PACKS</span><h2>主题课包</h2></div>
+        <span class="muted">先精讲 72 词，再用全库加权复习</span>
+      </section>
+      <section class="pack-grid">
+        ${PACKS.map((pack) => {
+          const ps = packStats(pack);
+          return `
+            <article class="pack-card" style="--pack:${esc(pack.color)}">
+              <div class="pack-top"><span class="pack-emoji">${esc(pack.emoji)}</span><span class="pack-count">${pack.words.length} 词</span></div>
+              <h3>${esc(pack.title)}</h3>
+              <small>${esc(pack.subtitle)}</small>
+              <div class="pack-bar"><i style="width:${Math.max(2, Math.round(ps.mastery * 100))}%"></i></div>
+              <div class="pack-bottom"><span>掌握度 ${pct(ps.mastery)}</span><button class="ghost-btn small" data-action="start" data-mode="mix" data-pack="${esc(pack.id)}">练这组</button></div>
+            </article>`;
+        }).join('')}
+      </section>
+
+      <section class="why-grid">
+        <article><span>01</span><h3>听音优先</h3><p>每道题先出声，再给选项。把“声音 → 意思”变成第一反应，而不是先看拼写。</p></article>
+        <article><span>02</span><h3>错词优先</h3><p>答错 5 分钟后回队列；加权抽题会反复把薄弱词推到你面前，直到掌握度上来。</p></article>
+        <article><span>03</span><h3>按需 TTS</h3><p>不预生成 2607 个音频。浏览器 speechSynthesis 按需朗读，可切声音、语速；离线也能用系统语音。</p></article>
+      </section>
+
+      <footer class="page-foot">
+        <span>原型说明：72 个精讲种子 + 2607 个核心词库；配图覆盖率分析见 <code>data/cet4-listening/visual-coverage.json</code>。</span>
+        <span>数据：ECDICT（MIT）· 音标与释义已清洗 · 例句为原创考试语境，不是真题原文。</span>
+      </footer>`;
+  }
+
+  function typePlan(mode) {
+    if (mode === 'mix') {
+      return ['see', 'meaning', 'word', 'spelling', 'meaning', 'order', 'synonym', 'word', 'spelling', 'meaning', 'match', 'word', 'order', 'meaning', 'see'];
+    }
+    return Array.from({ length: 15 }, () => mode);
+  }
+
+  function startSession(mode = 'mix', packId = null) {
+    const pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
+    const isMatch = mode === 'match';
+    const target = isMatch ? Math.min(6, Math.max(2, Math.floor(pool.length / 4))) : Math.min(15, Math.max(4, pool.length));
+    const needed = isMatch ? target * 4 : Math.min(pool.length, target + 4);
+    let selected;
+    if (mode === 'review' || packId) {
+      selected = SRS.selectWords(pool, state, Date.now(), needed, rng);
+    } else {
+      const seedPool = pool.filter((item) => item.seed);
+      const seedSelected = SRS.selectWords(seedPool, state, Date.now(), Math.min(needed, seedPool.length), rng);
+      const rest = SRS.selectWords(pool, state, Date.now(), needed + 8, rng);
+      const merged = [];
+      for (const item of seedSelected.concat(rest)) {
+        if (!merged.some((entry) => entry.id === item.id)) merged.push(item);
+        if (merged.length >= needed) break;
+      }
+      selected = merged;
+    }
+    const ordered = selected;
+    const questions = [];
+    let index = 0;
+    const plan = typePlan(mode);
+    for (const type of plan) {
+      if (questions.length >= target || index >= selected.length) break;
+      if (type === 'match') {
+        const group = ordered.slice(index, index + 4);
+        if (group.length === 4) {
+          const question = Q.makeMatchQuestion(group, rng);
+          if (question) {
+            questions.push(question);
+            index += 4;
+            continue;
+          }
+        }
+      }
+      const item = ordered[index];
+      if (!item) break;
+      index += 1;
+      let question = Q.buildQuestion(type, item, pool, rng);
+      if (!question) question = Q.makeMeaningQuestion(item, pool, rng);
+      questions.push(question);
+    }
+    while (questions.length < target) {
+      const item = ordered[index] || ordered[questions.length % ordered.length] || pool[0];
+      if (!item) break;
+      index += 1;
+      questions.push(Q.makeMeaningQuestion(item, pool, rng));
+    }
+    if (!questions.length) {
+      toast('这个课包暂时没有可出的题。');
+      return;
+    }
+    session = {
+      mode,
+      packId,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
+  function queueAutoPlay() {
+    if (AUTOMATION || !session || session.done) return;
+    const question = session.questions[session.index];
+    if (!question) return;
+    setTimeout(() => {
+      if (screen === 'session' && session && !session.current.answered && question.audio) speak(question.audio);
+    }, 260);
+  }
+
+  function currentQuestion() {
+    return session ? session.questions[session.index] : null;
+  }
+
+  function recordAnswer(question, correct, extra = {}) {
+    if (!session || session.current.answered) return;
+    session.current.answered = true;
+    session.answered += 1;
+    if (correct) {
+      session.correct += 1;
+      sfx('correct');
+    } else {
+      sfx('wrong');
+    }
+    const targets = extra.targets || [question.item];
+    for (const item of targets) {
+      SRS.review(state, item.id, correct, { type: question.type, selfRating: extra.selfRating });
+      if (!correct) session.wrongWords.set(item.id, item);
+    }
+    saveState();
+    render();
+    if (correct) burstConfetti(22);
+    if (session.current.answered) {
+      const node = document.querySelector('.feedback');
+      if (node) node.scrollIntoView({ behavior: state.settings.motion ? 'smooth' : 'auto', block: 'nearest' });
+    }
+  }
+
+  function recordSelfRating(question, value) {
+    if (!session || session.current.answered) return;
+    const correct = value !== 'unknown';
+    const targets = [question.item];
+    session.current.answered = true;
+    session.answered += 1;
+    if (correct) {
+      session.correct += 1;
+      sfx('correct');
+    } else {
+      sfx('wrong');
+      session.wrongWords.set(question.item.id, question.item);
+    }
+    SRS.review(state, question.item.id, correct, { type: 'see', selfRating: value });
+    saveState();
+    render();
+    if (correct) burstConfetti(14);
+  }
+
+  function nextQuestion() {
+    if (!session) return;
+    session.index += 1;
+    if (session.index >= session.questions.length) {
+      session.done = true;
+      screen = 'session';
+      render();
+      return;
+    }
+    session.current = { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null };
+    render();
+    queueAutoPlay();
+  }
+
+  function finishEarly() {
+    session.done = true;
+    render();
+  }
+
+  function renderSession() {
+    if (!session) return '<div class="empty">没有进行中的练习。</div>';
+    if (session.done) return renderSummary();
+    const question = currentQuestion();
+    if (!question) return renderSummary();
+    const item = question.item;
+    const current = session.current;
+    const answered = current.answered;
+    const progress = Math.round((session.index / session.questions.length) * 100);
+    let body = '';
+    if (question.type === 'see') {
+      body = `
+        <div class="see-wrap">
+          ${visualTile(item)}
+          <div class="see-word">${esc(item.word)}<span>${esc(item.phonetic)}</span></div>
+          <div class="see-meaning">${esc(item.meaning)}</div>
+        </div>
+        ${dnaBlock(item)}
+        ${answered ? renderFeedback(question, current.lastCorrect, current.selfRating) : `
+          <div class="self-rate">
+            <button class="rate-btn yes" data-action="self-rate" data-value="known"><strong>认识</strong><small>听到就能想起</small></button>
+            <button class="rate-btn maybe" data-action="self-rate" data-value="fuzzy"><strong>模糊</strong><small>好像见过</small></button>
+            <button class="rate-btn no" data-action="self-rate" data-value="unknown"><strong>不认识</strong><small>回到队列</small></button>
+          </div>`}`;
+    } else if (question.type === 'match') {
+      body = renderMatch(question, current);
+    } else if (question.type === 'spelling') {
+      body = `
+        <div class="spell-wrap">
+          <label class="spell-label" for="spell-input">释义：<strong>${esc(question.hint)}</strong></label>
+          <div class="spell-row">
+            <input id="spell-input" class="spell-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入完整单词" ${answered ? 'disabled' : ''} value="${answered ? esc(current.answerValue || '') : ''}" />
+            <button class="primary" data-action="check-spelling" ${answered ? 'disabled' : ''}>检查</button>
+          </div>
+          <p class="spell-note">不给字母块；拼错会显示正确拼写，并回到错词队列。</p>
+        </div>`;
+    } else if (question.type === 'order') {
+      const bank = current.orderBank.length ? current.orderBank : question.chips;
+      body = `
+        <div class="order-wrap">
+          <div class="order-answer ${current.orderAnswer.length ? '' : 'empty'}" data-role="order-answer">
+            ${current.orderAnswer.length ? current.orderAnswer.map((token, i) => `<button class="chip placed" data-action="order-remove" data-index="${i}">${esc(token)}</button>`).join('') : '<span>点下面的词块，按正确顺序排列</span>'}
+          </div>
+          <div class="order-bank" data-role="order-bank">
+            ${bank.map((token, i) => `<button class="chip ${token === null ? 'used' : ''}" data-action="order-add" data-index="${i}" ${token === null || answered ? 'disabled' : ''}>${esc(token || '·')}</button>`).join('')}
+          </div>
+          <div class="order-actions">
+            <button class="primary" data-action="check-order" ${answered || !current.orderAnswer.length ? 'disabled' : ''}>检查顺序</button>
+            <button class="ghost" data-action="clear-order" ${answered || !current.orderAnswer.length ? 'disabled' : ''}>清空</button>
+          </div>
+          <p class="spell-note">原句 ${question.answer.length} 个词；先听整句，再排。</p>
+        </div>`;
+    } else if (question.type === 'synonym') {
+      body = `
+        <div class="synonym-wrap">
+          ${question.sentence ? `<p class="sentence">${highlight(esc(question.sentence), question.target)}</p><p class="sentence-zh">${esc(question.sentenceZh || '')}</p>` : ''}
+          <div class="options">
+            ${question.options.map((option, i) => optionTemplate(option, i, answered, current.selectedIndex)).join('')}
+          </div>
+        </div>`;
+    } else {
+      body = `
+        <div class="options">
+          ${question.options.map((option, i) => optionTemplate(option, i, answered, current.selectedIndex)).join('')}
+        </div>`;
+    }
+    return `
+      <section class="session-head">
+        <div class="session-progress"><i style="width:${progress}%"></i></div>
+        <div class="session-meta">
+          <span>${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}</span>
+          <span>✓ ${session.correct}</span>
+          <button class="ghost-btn small" data-action="exit-session">退出</button>
+        </div>
+      </section>
+      <article class="question-card enter" data-qtype="${esc(question.type)}">
+        <div class="q-head">
+          <span class="q-type">${esc(question.title)}</span>
+          <span class="q-mode">${session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+        </div>
+        <p class="q-prompt">${esc(question.prompt)}</p>
+        ${question.type === 'match' ? '' : `
+          <div class="audio-zone">
+            <button class="audio-btn" data-action="play" aria-label="播放发音">
+              <span class="audio-pulse"></span>
+              <span class="audio-icon">${speaking ? '❚❚' : '▶'}</span>
+              <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </button>
+            <div class="audio-meta">
+              <strong>${question.type === 'order' || question.type === 'synonym' ? '听整句' : '听发音'}</strong>
+              <span>点击播放 · 可切 0.7× 慢速</span>
+            </div>
+            <button class="ghost-btn small" data-action="play-slow">0.7×</button>
+          </div>`}
+        ${body}
+        ${answered && question.type !== 'see' && question.type !== 'match' ? renderFeedback(question, current.lastCorrect, current.selfRating) : ''}
+        ${answered && question.type === 'match' ? renderFeedback(question, current.matchCorrect) : ''}
+      </article>`;
+  }
+
+  function optionTemplate(option, index, answered, selectedIndex) {
+    const classes = ['option'];
+    if (answered) {
+      if (option.correct) classes.push('is-correct');
+      if (selectedIndex === index && !option.correct) classes.push('is-wrong');
+    }
+    return `<button class="${classes.join(' ')}" data-action="choose" data-index="${index}" ${answered ? 'disabled' : ''}>
+      <span class="option-key">${index + 1}</span>
+      <span class="option-text">${esc(option.text)}</span>
+      ${answered && option.correct ? '<span class="option-mark">✓</span>' : ''}
+    </button>`;
+  }
+
+  function highlight(html, target) {
+    const escapedTarget = esc(target).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b(${escapedTarget})\\b`, 'gi');
+    return html.replace(regex, '<mark>$1</mark>');
+  }
+
+  function renderFeedback(question, correct, selfRating) {
+    const item = question.item || (question.pairs && question.pairs[0].item);
+    const label = correct ? '答对了' : '再听一遍';
+    const sub = correct ? '保持节奏，下一题。' : '这个词会更快回到队列。';
+    return `
+      <div class="feedback ${correct ? 'ok' : 'bad'}">
+        <div class="feedback-head">
+          <span class="feedback-icon">${correct ? '✓' : '×'}</span>
+          <div><strong>${label}</strong><small>${sub}${selfRating ? ` · 自评：${selfRating === 'known' ? '认识' : selfRating === 'fuzzy' ? '模糊' : '不认识'}` : ''}</small></div>
+          <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${esc(item.meaning)}</em></div>
+        </div>
+        ${dnaBlock(item)}
+        <div class="feedback-actions">
+          ${exampleAudioButton(item)}
+          <button class="primary" data-action="next">下一题 <span>→</span></button>
+        </div>
+      </div>`;
+  }
+
+  function renderMatch(question, current) {
+    if (!current.match) {
+      current.match = { selectedWord: null, selectedMeaning: null, solved: new Set(), mistakes: 0 };
+    }
+    const match = current.match;
+    return `
+      <div class="match-wrap">
+        <div class="match-col">
+          <span class="match-label">听发音 / 选单词</span>
+          ${question.pairs.map((pair) => `
+            <button class="match-word ${match.solved.has(pair.id) ? 'solved' : ''} ${match.selectedWord === pair.id ? 'selected' : ''}" data-action="pair-word" data-pair="${esc(pair.id)}" ${match.solved.has(pair.id) ? 'disabled' : ''}>
+              <span class="mini-play">▶</span>
+              <strong>${esc(pair.word)}</strong>
+              <small>${esc(pair.phonetic || '')}</small>
+            </button>`).join('')}
+        </div>
+        <div class="match-col">
+          <span class="match-label">选中文意思</span>
+          ${question.meanings.map((pair) => `
+            <button class="match-meaning ${match.solved.has(pair.id) ? 'solved' : ''} ${match.selectedMeaning === pair.id ? 'selected' : ''}" data-action="pair-meaning" data-pair="${esc(pair.id)}" ${match.solved.has(pair.id) ? 'disabled' : ''}>
+              ${esc(pair.meaning)}
+            </button>`).join('')}
+        </div>
+      </div>
+      <div class="match-status"><span>${match.solved.size} / 4 组</span><span>${match.mistakes ? `连错 ${match.mistakes} 次` : '先点单词再点意思'}</span></div>`;
+  }
+
+  function renderSummary() {
+    const total = session.answered;
+    const correct = session.correct;
+    const rate = total ? correct / total : 0;
+    const weak = Array.from(session.wrongWords.values());
+    return `
+      <section class="summary">
+        <div class="summary-hero">
+          ${ringSvg(rate, '本组正确率', 150)}
+          <div>
+            <span class="eyebrow"><i></i> SESSION COMPLETE</span>
+            <h1>${rate >= 0.8 ? '耳朵醒了。' : rate >= 0.5 ? '在路上了。' : '再来一轮。'}</h1>
+            <p>${total} 题里答对 ${correct} 题。${weak.length ? `有 ${weak.length} 个词会更快回到队列。` : '本组没有新增错词。'}</p>
+            <div class="summary-actions">
+              <button class="primary" data-action="start" data-mode="mix">再来一组</button>
+              ${weak.length ? `<button class="ghost" data-action="start" data-mode="review">复习错词</button>` : ''}
+              <button class="ghost" data-action="nav" data-screen="home">回到今日</button>
+            </div>
+          </div>
+        </div>
+        ${weak.length ? `
+          <div class="summary-weak">
+            <h3>本组错词</h3>
+            <div class="weak-list">
+              ${weak.slice(0, 8).map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>▶</em></button>`).join('')}
+            </div>
+          </div>` : ''}
+        <div class="summary-stats">
+          ${statCard('本组正确率', pct(rate), `${correct}/${total}`, 'tone-cyan')}
+          ${statCard('新增错词', weak.length, '5 分钟后优先回队列', 'tone-pink')}
+          ${statCard('全库掌握度', pct(stats().mastery), '按词加权平均', 'tone-green')}
+        </div>
+      </section>`;
+  }
+
+  function renderDashboard() {
+    const s = stats();
+    const day = currentDay();
+    const streak = streakDays();
+    const weak = ALL.filter((item) => {
+      const ws = SRS.wordState(state, item.id);
+      return ws.seen && (ws.wrong || 0) > 0 && SRS.masteryScore(ws) < 0.5;
+    }).sort((a, b) => SRS.masteryScore(SRS.wordState(state, a.id)) - SRS.masteryScore(SRS.wordState(state, b.id))).slice(0, 8);
+    const typeEntries = Object.entries(state.history.byType || {});
+    const visual = DATA.meta.coverage;
+    return `
+      <section class="section-head">
+        <div><span class="eyebrow small">MASTERY</span><h2>掌握度面板</h2></div>
+        <span class="muted">${DATA.meta.coreCount} 词 · 按掌握度排复习</span>
+      </section>
+      <section class="dashboard-grid">
+        <div class="panel mastery-panel">
+          ${ringSvg(s.mastery, '全词库掌握度', 176)}
+          <div class="mastery-copy">
+            <h3>${s.mastered} 个词已掌握</h3>
+            <p>掌握度 = 盒位 55% + 正确率 30% + 连对 15%。到期词会加权优先，答错 5 分钟后回队列。</p>
+            <div class="mini-stats"><span><strong>${s.seen}</strong> 已见</span><span><strong>${s.due}</strong> 到期</span><span><strong>${s.weak}</strong> 薄弱</span><span><strong>${pct(s.accuracy)}</strong> 总正确率</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>15 天节奏</h3><span>DAY ${day} / 15 · ${streak} 天连续</span></div>
+          <div class="day-bars">
+            ${Array.from({ length: 15 }, (_, i) => {
+              const key = SRS.dayKey(state.createdAt + i * DAY_MS);
+              const daily = state.history.daily[key];
+              const height = daily ? Math.min(100, 18 + daily.total * 2) : 6;
+              return `<div class="day-bar ${i + 1 === day ? 'now' : ''} ${daily ? 'has-data' : ''}"><i style="height:${height}%"></i><span>${i + 1}</span></div>`;
+            }).join('')}
+          </div>
+          <p class="panel-note">15 天不是背完 2607 词，而是把高频词练到“听到能反应”。每天 15–25 题，错词自动回炉。</p>
+        </div>
+      </section>
+
+      <section class="dashboard-grid two">
+        <div class="panel">
+          <div class="panel-head"><h3>主题包掌握度</h3><span>错词优先</span></div>
+          <div class="pack-bars">
+            ${PACKS.map((pack) => {
+              const ps = packStats(pack);
+              return `<div class="pack-bar-row"><span>${esc(pack.emoji)} ${esc(pack.title)}</span><div class="bar"><i style="width:${Math.max(2, Math.round(ps.mastery * 100))}%;--pack:${esc(pack.color)}"></i></div><strong>${pct(ps.mastery)}</strong></div>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>题型正确率</h3><span>按作答统计</span></div>
+          ${typeEntries.length ? `<div class="pack-bars">${typeEntries.map(([type, value]) => {
+            const rate = value.total ? value.correct / value.total : 0;
+            return `<div class="pack-bar-row"><span>${esc(typeLabel(type))}</span><div class="bar"><i style="width:${Math.max(2, Math.round(rate * 100))}%;--pack:#5eead4"></i></div><strong>${pct(rate)}</strong></div>`;
+          }).join('')}</div>` : '<p class="panel-note">还没有作答记录。开始一组，这里会出现各题型正确率。</p>'}
+        </div>
+      </section>
+
+      <section class="dashboard-grid two">
+        <div class="panel">
+          <div class="panel-head"><h3>配图覆盖分析</h3><span>2607 词</span></div>
+          <div class="coverage-figure">
+            <div class="coverage-big"><strong>${Math.round(visual.ratio * 100)}%</strong><span>可直接描绘</span></div>
+            <div class="coverage-bars">
+              <div><span>直接可画</span><i><b style="width:${visual.ratio * 100}%"></b></i><strong>${visual.visualizable}</strong></div>
+              <div><span>场景化候选</span><i><b style="width:${(visual.sceneCandidates / visual.total) * 100}%"></b></i><strong>${visual.sceneCandidates}</strong></div>
+              <div><span>抽象词 DNA</span><i><b style="width:${(1 - visual.budgetRatio) * 100}%"></b></i><strong>${visual.total - visual.visualizable - visual.sceneCandidates}</strong></div>
+            </div>
+          </div>
+          <p class="panel-note">结论：真正像图鉴一样直接配图的约 ${Math.round(visual.ratio * 100)}%；把场景化/隐喻候选算上，40% 是配图预算上限。抽象词不硬配图，走词根 + 搭配 + 例句。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>薄弱词</h3><span>点词可听</span></div>
+          ${weak.length ? `<div class="weak-list">${weak.map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>${pct(SRS.masteryScore(SRS.wordState(state, item.id)))}</em></button>`).join('')}</div>` : '<p class="panel-note">还没有薄弱词。开始一组混合训练吧。</p>'}
+        </div>
+      </section>
+
+      <div class="dashboard-actions">
+        <button class="primary" data-action="start" data-mode="review">复习到期 / 错词</button>
+        <button class="ghost" data-action="nav" data-screen="library">打开 2607 词库</button>
+      </div>`;
+  }
+
+  function typeLabel(type) {
+    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', match: '听音连线', see: '听音看义' })[type] || type;
+  }
+
+  function filteredLibrary() {
+    const query = ui.libraryQuery.trim().toLowerCase();
+    return ALL.filter((item) => {
+      const ws = SRS.wordState(state, item.id);
+      if (ui.libraryFilter === 'seed' && !item.seed) return false;
+      if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
+      if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
+      if (ui.libraryFilter === 'unseen' && ws.seen) return false;
+      if (!query) return true;
+      return item.word.toLowerCase().includes(query) || item.meaning.includes(query);
+    });
+  }
+
+  function renderLibrary() {
+    return `
+      <section class="section-head">
+        <div><span class="eyebrow small">WORD BANK</span><h2>2607 词库</h2></div>
+        <span class="muted">听音 · 看义 · 词根 · 搭配</span>
+      </section>
+      <div class="library-toolbar">
+        <input id="library-search" class="search-input" type="search" placeholder="搜单词或中文释义…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
+        <div class="filter-chips">
+          ${[['all', '全部'], ['seed', '精讲 72'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+        </div>
+      </div>
+      <div id="library-list">${renderLibraryListHtml()}</div>`;
+  }
+
+  function renderLibraryListHtml() {
+    const list = filteredLibrary();
+    const visible = list.slice(0, ui.libraryLimit);
+    return `
+      <div class="library-count">${list.length} 个词 · 显示 ${visible.length} 个</div>
+      <div class="word-list">
+        ${visible.map((item) => {
+          const ws = SRS.wordState(state, item.id);
+          const mastery = SRS.masteryScore(ws);
+          return `<button class="word-row" data-action="detail" data-id="${esc(item.id)}">
+            <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}</small></span>
+            <span class="word-meaning">${esc(item.meaning)}</span>
+            <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
+            <span class="word-play" data-action="play-word" data-id="${esc(item.id)}" role="button" aria-label="播放 ${esc(item.word)}">▶</span>
+          </button>`;
+        }).join('')}
+      </div>
+      ${visible.length < list.length ? `<button class="ghost load-more" data-action="library-more">再显示 ${Math.min(120, list.length - visible.length)} 个</button>` : ''}`;
+  }
+
+  function renderDetail(item) {
+    const ws = SRS.wordState(state, item.id);
+    return `
+      <div class="drawer-backdrop" data-action="close-detail"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(item.word)} 详情">
+        <button class="drawer-close" data-action="close-detail" aria-label="关闭">×</button>
+        <div class="drawer-top">
+          <span class="badge ${item.seed ? 'badge-seed' : 'badge-muted'}">${item.seed ? '精讲种子' : '核心词库'}</span>
+          ${visualBadge(item)}
+          <span class="badge badge-muted">Band ${item.band}</span>
+        </div>
+        <h2 class="drawer-word">${esc(item.word)}<span>${esc(item.phonetic || '')}</span></h2>
+        <p class="drawer-meaning">${esc(item.meaning)}</p>
+        <div class="drawer-actions">
+          <button class="primary" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
+          ${exampleAudioButton(item)}
+          <button class="ghost" data-action="mark-known" data-id="${esc(item.id)}">标记认识</button>
+          <button class="ghost" data-action="mark-unknown" data-id="${esc(item.id)}">标记不认识</button>
+        </div>
+        ${visualTile(item)}
+        ${dnaBlock(item)}
+        <div class="drawer-meta">
+          <span>掌握度 ${pct(SRS.masteryScore(ws))}</span>
+          <span>作答 ${ws.correct + ws.wrong} 次</span>
+          <span>盒位 ${ws.box} / ${SRS.MAX_BOX}</span>
+          <span>词频 ${item.freqRank || '—'}</span>
+        </div>
+        <p class="drawer-note">${item.seed ? '这个词来自 72 词精讲种子，例句为原创考试语境。' : '这个词来自 2607 核心词库；词根、搭配、例句会按覆盖优先级逐步补齐。'}</p>
+      </aside>`;
+  }
+
+  function renderSettings() {
+    return `
+      <section class="section-head">
+        <div><span class="eyebrow small">SETTINGS</span><h2>设置</h2></div>
+        <span class="muted">声音、语速、动效与进度</span>
+      </section>
+      <div class="settings-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>发音</h3><span>speechSynthesis</span></div>
+          <label class="field"><span>声音</span>
+            <select id="voice-select" data-action="voice-change">
+              ${voices.length ? voices.map((voice) => `<option value="${esc(voice.voiceURI)}" ${state.settings.voice === voice.voiceURI ? 'selected' : ''}>${esc(displayVoiceName(voice))}</option>`).join('') : '<option value="">系统默认（未发现英文语音）</option>'}
+            </select>
+          </label>
+          <label class="field"><span>语速 <b id="rate-value">${state.settings.rate.toFixed(2)}×</b></span><input type="range" min="0.5" max="1.3" step="0.05" value="${state.settings.rate}" data-setting="rate" /></label>
+          <label class="field"><span>音量 <b id="volume-value">${Math.round(state.settings.volume * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${state.settings.volume}" data-setting="volume" /></label>
+          <div class="field-row"><button class="ghost" data-action="test-voice">测试语音</button><span class="muted">按需朗读，不预生成音频</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>练习</h3><span>只保存在本地</span></div>
+          <label class="field"><span>每日新词目标 <b id="new-value">${state.settings.newPerDay}</b></span><input type="range" min="5" max="40" step="5" value="${state.settings.newPerDay}" data-setting="newPerDay" /></label>
+          <div class="toggle-row"><span>音效</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" data-action="toggle" data-setting="sfx" aria-pressed="${state.settings.sfx}"><i></i></button></div>
+          <div class="toggle-row"><span>动效</span><button class="toggle ${state.settings.motion ? 'on' : ''}" data-action="toggle" data-setting="motion" aria-pressed="${state.settings.motion}"><i></i></button></div>
+          <div class="toggle-row"><span>减少动效（系统偏好）</span><span class="muted">${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '已检测到' : '未开启'}</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>进度</h3><span>${state.history.total} 次作答</span></div>
+          <div class="mini-stats"><span><strong>${stats().mastered}</strong> 已掌握</span><span><strong>${stats().weak}</strong> 薄弱</span><span><strong>${state.words ? Object.keys(state.words).length : 0}</strong> 有记录</span></div>
+          <div class="field-row">
+            <button class="ghost" data-action="load-demo">载入演示进度</button>
+            <button class="ghost danger" data-action="reset">清空进度</button>
+          </div>
+          <p class="panel-note">清空只影响这台浏览器的 localStorage，不会动仓库数据。</p>
+        </div>
+      </div>
+      <div class="panel data-panel">
+        <div class="panel-head"><h3>数据与边界</h3><span>data/cet4-listening</span></div>
+        <p>${DATA.meta.coreCount} 个核心词；${DATA.meta.seedCount} 个精讲种子；直接可配图 ${DATA.meta.coverage.visualizable} 个，场景候选 ${DATA.meta.coverage.sceneCandidates} 个。发音使用浏览器系统语音，可切声音和语速；不预生成 2607 个音频。</p>
+        <p class="muted">例句为原创考试语境，不是真题原文。词义与音标来自 ECDICT（MIT）；配图比例为启发式估算，落地前需人工复核与授权确认。</p>
+      </div>`;
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    let html = '';
+    if (screen === 'home') html = renderHome();
+    else if (screen === 'session') html = renderSession();
+    else if (screen === 'dashboard') html = renderDashboard();
+    else if (screen === 'library') html = renderLibrary();
+    else if (screen === 'settings') html = renderSettings();
+    app.innerHTML = html;
+    const overlay = document.getElementById('overlay');
+    if (overlay) {
+      const detail = screen === 'library' && detailId ? INDEX.byId.get(detailId) : null;
+      overlay.innerHTML = detail ? renderDetail(detail) : '';
+    }
+    document.body.classList.toggle('reduce-motion', !state.settings.motion);
+    app.classList.remove('screen-enter');
+    void app.offsetWidth;
+    app.classList.add('screen-enter');
+    document.querySelectorAll('.nav button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.screen === screen);
+    });
+    const s = stats();
+    const streakNode = document.getElementById('top-streak');
+    const masteryNode = document.getElementById('top-mastery');
+    if (streakNode) streakNode.textContent = `🔥 ${streakDays()}`;
+    if (masteryNode) masteryNode.textContent = pct(s.mastery);
+    if (screen === 'library') {
+      const search = document.getElementById('library-search');
+      if (search && ui.libraryQuery && document.activeElement !== search) {
+        search.value = ui.libraryQuery;
+      }
+    }
+    if (screen === 'session' && session && !session.done && session.current) {
+      const question = currentQuestion();
+      if (question && question.type === 'spelling' && !session.current.answered) {
+        const input = document.getElementById('spell-input');
+        if (input) input.focus();
+      }
+      if (question && question.type === 'order') {
+        session.current.orderBank = session.current.orderBank.length ? session.current.orderBank : question.chips.slice();
+      }
+    }
+  }
+
+  function navTo(next) {
+    screen = next;
+    detailId = null;
+    render();
+  }
+
+  function chooseOption(index) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || !question.options) return;
+    const option = question.options[index];
+    if (!option) return;
+    session.current.selectedIndex = index;
+    session.current.lastCorrect = option.correct;
+    recordAnswer(question, option.correct);
+  }
+
+  function checkSpelling() {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'spelling') return;
+    const input = document.getElementById('spell-input');
+    const value = input ? input.value : '';
+    session.current.answerValue = value;
+    const correct = Q.spellingMatches(value, question.answer);
+    session.current.lastCorrect = correct;
+    recordAnswer(question, correct);
+  }
+
+  function orderAdd(index) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'order') return;
+    const bank = session.current.orderBank;
+    if (bank[index] == null) return;
+    session.current.orderAnswer.push(bank[index]);
+    bank[index] = null;
+    render();
+  }
+
+  function orderRemove(index) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'order') return;
+    const token = session.current.orderAnswer[index];
+    session.current.orderAnswer.splice(index, 1);
+    const bank = session.current.orderBank;
+    const slot = bank.indexOf(null);
+    if (slot >= 0) bank[slot] = token;
+    render();
+  }
+
+  function checkOrder() {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'order') return;
+    const answer = session.current.orderAnswer.join(' ');
+    const correct = Q.normalizeAnswer(answer) === Q.normalizeAnswer(question.answer.join(' '));
+    session.current.lastCorrect = correct;
+    recordAnswer(question, correct);
+  }
+
+  function currentMatch() {
+    if (!session || !session.current.match) return null;
+    return session.current.match;
+  }
+
+  function pairWord(pairId) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'match') return;
+    const match = currentMatch();
+    if (!match || match.solved.has(pairId)) return;
+    match.selectedWord = pairId;
+    const pair = question.pairs.find((entry) => entry.id === pairId);
+    if (pair) speak(pair.word);
+    render();
+  }
+
+  function pairMeaning(pairId) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question || question.type !== 'match') return;
+    const match = currentMatch();
+    if (!match || match.solved.has(pairId)) return;
+    if (!match.selectedWord) {
+      toast('先点左边一个单词，再点它的中文意思。');
+      return;
+    }
+    if (match.selectedWord === pairId) {
+      match.solved.add(pairId);
+      match.selectedWord = null;
+      match.selectedMeaning = null;
+      sfx('correct');
+      if (match.solved.size === 4) {
+        const correct = match.mistakes <= 1;
+        session.current.matchCorrect = correct;
+        session.current.answered = true;
+        session.answered += 1;
+        if (correct) session.correct += 1;
+        for (const pair of question.pairs) {
+          SRS.review(state, pair.item.id, correct, { type: 'match' });
+          if (!correct) session.wrongWords.set(pair.item.id, pair.item);
+        }
+        saveState();
+        if (correct) {
+          sfx('correct');
+          burstConfetti(30);
+        } else {
+          sfx('wrong');
+        }
+      }
+      render();
+    } else {
+      match.mistakes += 1;
+      match.selectedWord = null;
+      match.selectedMeaning = null;
+      sfx('wrong');
+      render();
+      toast('没连上，再听一次。');
+    }
+  }
+
+  function selfRate(value) {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    if (!question) return;
+    session.current.lastCorrect = value !== 'unknown';
+    session.current.selfRating = value;
+    recordSelfRating(question, value);
+  }
+
+  function markWord(id, known) {
+    const item = INDEX.byId.get(id);
+    if (!item) return;
+    SRS.review(state, id, known, { type: 'library' });
+    saveState();
+    toast(known ? `已标记「${item.word}」为认识` : `已把「${item.word}」放回错词队列`);
+    render();
+  }
+
+  function playExample(id) {
+    const item = INDEX.byId.get(id);
+    if (!item || !item.examples || !item.examples[0]) return;
+    speak(item.examples[0].en);
+  }
+
+  function handleAction(element) {
+    const action = element.dataset.action;
+    if (!action) return;
+    if (action === 'nav') {
+      navTo(element.dataset.screen || 'home');
+    } else if (action === 'start') {
+      startSession(element.dataset.mode || 'mix', element.dataset.pack || null);
+    } else if (action === 'play') {
+      const question = currentQuestion();
+      if (question) speak(question.audio);
+    } else if (action === 'play-slow') {
+      const question = currentQuestion();
+      if (question) speak(question.audio, { rate: 0.7 });
+    } else if (action === 'play-word') {
+      const item = INDEX.byId.get(element.dataset.id);
+      if (item) speak(item.word);
+    } else if (action === 'play-example') {
+      playExample(element.dataset.id);
+    } else if (action === 'choose') {
+      chooseOption(Number(element.dataset.index));
+    } else if (action === 'check-spelling') {
+      checkSpelling();
+    } else if (action === 'order-add') {
+      orderAdd(Number(element.dataset.index));
+    } else if (action === 'order-remove') {
+      orderRemove(Number(element.dataset.index));
+    } else if (action === 'check-order') {
+      checkOrder();
+    } else if (action === 'clear-order') {
+      const question = currentQuestion();
+      if (question && session) {
+        session.current.orderAnswer = [];
+        session.current.orderBank = question.chips.slice();
+        render();
+      }
+    } else if (action === 'pair-word') {
+      pairWord(element.dataset.pair);
+    } else if (action === 'pair-meaning') {
+      pairMeaning(element.dataset.pair);
+    } else if (action === 'self-rate') {
+      selfRate(element.dataset.value);
+    } else if (action === 'next') {
+      nextQuestion();
+    } else if (action === 'exit-session') {
+      finishEarly();
+    } else if (action === 'detail') {
+      detailId = element.dataset.id;
+      render();
+    } else if (action === 'close-detail') {
+      detailId = null;
+      render();
+    } else if (action === 'library-filter') {
+      ui.libraryFilter = element.dataset.filter;
+      ui.libraryLimit = 80;
+      render();
+    } else if (action === 'library-more') {
+      ui.libraryLimit += 120;
+      const list = document.getElementById('library-list');
+      if (list) list.innerHTML = renderLibraryListHtml();
+    } else if (action === 'mark-known') {
+      markWord(element.dataset.id, true);
+    } else if (action === 'mark-unknown') {
+      markWord(element.dataset.id, false);
+    } else if (action === 'test-voice') {
+      speak('Listen carefully. The deadline is Friday.', { rate: state.settings.rate });
+    } else if (action === 'toggle') {
+      const key = element.dataset.setting;
+      state.settings[key] = !state.settings[key];
+      saveState();
+      render();
+    } else if (action === 'load-demo') {
+      state = demoState();
+      saveState();
+      toast('已载入演示进度。');
+      render();
+    } else if (action === 'reset') {
+      if (window.confirm('清空这台浏览器里的全部练习进度？')) {
+        state = SRS.createState();
+        saveState();
+        toast('进度已清空。');
+        render();
+      }
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (!target) return;
+    if (target.dataset.action === 'play-word' && target.closest('.word-row') && target.classList.contains('word-play')) {
+      event.stopPropagation();
+    }
+    handleAction(target);
+  });
+
+  document.addEventListener('input', (event) => {
+    const target = event.target;
+    if (target.id === 'library-search') {
+      ui.libraryQuery = target.value;
+      ui.libraryLimit = 80;
+      const list = document.getElementById('library-list');
+      if (list) list.innerHTML = renderLibraryListHtml();
+      return;
+    }
+    if (target.dataset.setting) {
+      const key = target.dataset.setting;
+      const value = Number(target.value);
+      state.settings[key] = value;
+      const label = document.getElementById(`${key === 'newPerDay' ? 'new' : key}-value`);
+      if (label) label.textContent = key === 'rate' ? `${value.toFixed(2)}×` : key === 'volume' ? `${Math.round(value * 100)}%` : value;
+      saveState();
+    }
+  });
+
+  document.addEventListener('change', (event) => {
+    const target = event.target;
+    if (target.id === 'voice-select') {
+      state.settings.voice = target.value;
+      saveState();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (screen !== 'session' || !session || session.done) return;
+    if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) {
+      if (event.key === 'Enter') {
+        const question = currentQuestion();
+        if (question && question.type === 'spelling') {
+          event.preventDefault();
+          checkSpelling();
+        }
+      }
+      return;
+    }
+    if (event.code === 'Space') {
+      event.preventDefault();
+      const question = currentQuestion();
+      if (question) speak(question.audio);
+      return;
+    }
+    if (/^[1-4]$/.test(event.key) && !session.current.answered) {
+      chooseOption(Number(event.key) - 1);
+      return;
+    }
+    if (event.key === 'Enter' && session.current.answered) {
+      event.preventDefault();
+      nextQuestion();
+    }
+  });
+
+  function burstConfetti(count = 24) {
+    if (!state.settings.motion) return;
+    const canvas = document.getElementById('confetti');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const ratio = window.devicePixelRatio || 1;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const colors = ['#5eead4', '#a78bfa', '#fb7185', '#fbbf24', '#e2e8f0'];
+    const particles = Array.from({ length: count }, () => ({
+      x: width / 2 + (Math.random() - 0.5) * 180,
+      y: height * 0.28 + (Math.random() - 0.5) * 40,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -4 - Math.random() * 7,
+      size: 3 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1
+    }));
+    let frame = 0;
+    function tick() {
+      frame += 1;
+      ctx.clearRect(0, 0, width, height);
+      for (const particle of particles) {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += 0.25;
+        particle.life -= 0.018;
+        ctx.globalAlpha = Math.max(0, particle.life);
+        ctx.fillStyle = particle.color;
+        ctx.fillRect(particle.x, particle.y, particle.size, particle.size * 0.6);
+      }
+      ctx.globalAlpha = 1;
+      if (frame < 80) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, width, height);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('error', (event) => {
+    console.error(event.error || event.message);
+  });
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+    setTimeout(refreshVoices, 50);
+    setTimeout(refreshVoices, 600);
+  }
+
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (media.matches) state.settings.motion = false;
+  document.body.classList.toggle('reduce-motion', !state.settings.motion);
+
+  render();
+})();

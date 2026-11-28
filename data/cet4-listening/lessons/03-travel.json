@@ -1,0 +1,165 @@
+{
+  "id": "travel",
+  "title": "出行交通",
+  "subtitle": "Travel & Transport",
+  "emoji": "🧳",
+  "color": "#22d3ee",
+  "words": [
+    {
+      "word": "destination",
+      "pos": "n.",
+      "meaning": "目的地；终点",
+      "root": "de-(向下/离开) + stin(站) + -ation",
+      "rootNote": "拉丁 destinare 是确定、注定；stin 与“站”有关，旅程最终要站定的地方，就是目的地。",
+      "collocations": ["reach the destination", "a popular destination"],
+      "examples": [
+        { "en": "The train reached its destination ten minutes late.", "zh": "火车晚点十分钟到达目的地。" }
+      ],
+      "synonyms": ["goal", "end point"],
+      "visual": { "kind": "place", "category": "location", "emoji": "📍" }
+    },
+    {
+      "word": "departure",
+      "pos": "n.",
+      "meaning": "离开；出发；启程",
+      "root": "de-(分开) + part(部分) + -ure",
+      "rootNote": "de- 是分开，part 是部分；从原来的地方分开、动身，就是离开或出发。",
+      "collocations": ["the departure time", "a departure gate"],
+      "examples": [
+        { "en": "Please check the departure time on the screen.", "zh": "请在屏幕上查看出发时间。" }
+      ],
+      "synonyms": ["leaving", "setting off"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    },
+    {
+      "word": "arrival",
+      "pos": "n.",
+      "meaning": "到达；抵达；到达者",
+      "root": "ar-(向) + riv(岸) + -al",
+      "rootNote": "拉丁 ad ripam 是到岸边；船靠岸就是到达，arrival 后来泛指抵达。",
+      "collocations": ["the arrival time", "on arrival"],
+      "examples": [
+        { "en": "Our arrival was delayed by heavy snow.", "zh": "我们的抵达因大雪而延误。" }
+      ],
+      "synonyms": ["coming", "appearance"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    },
+    {
+      "word": "platform",
+      "pos": "n.",
+      "meaning": "站台；平台；讲台",
+      "root": "plat(平坦) + form(形状)",
+      "rootNote": "plat 是平坦，form 是形状；一块平坦的高台，可以是站台、讲台，也可以是网络平台。",
+      "collocations": ["wait on the platform", "a digital platform"],
+      "examples": [
+        { "en": "The train to London leaves from platform six.", "zh": "去伦敦的火车从六号站台出发。" }
+      ],
+      "synonyms": ["stage", "stand"],
+      "visual": { "kind": "place", "category": "station", "emoji": "🚉" }
+    },
+    {
+      "word": "luggage",
+      "pos": "n.",
+      "meaning": "行李",
+      "root": "lug(拖/拉) + -age(集合)",
+      "rootNote": "lug 是拖、拉，-age 表示集合；旅行时要拖着走的一堆东西，就是行李。",
+      "collocations": ["carry your luggage", "lost luggage"],
+      "examples": [
+        { "en": "You can leave your luggage at the hotel reception.", "zh": "你可以把行李寄存在酒店前台。" }
+      ],
+      "synonyms": ["baggage", "bags"],
+      "visual": { "kind": "object", "category": "travel", "emoji": "🧳" }
+    },
+    {
+      "word": "passport",
+      "pos": "n.",
+      "meaning": "护照；通行证",
+      "root": "pass(通过) + port(港口)",
+      "rootNote": "pass 是通过，port 是港口；通过港口时出示的证件，就是护照。",
+      "collocations": ["show your passport", "a valid passport"],
+      "examples": [
+        { "en": "Please have your passport ready at the security check.", "zh": "请在安检处准备好护照。" }
+      ],
+      "synonyms": ["travel document", "ID"],
+      "visual": { "kind": "object", "category": "document", "emoji": "🛂" }
+    },
+    {
+      "word": "accommodation",
+      "pos": "n.",
+      "meaning": "住处；膳宿；调解",
+      "root": "ac-(向) + commod(方便) + -ation",
+      "rootNote": "拉丁 accommodare 是使适合、提供方便；为旅客提供方便落脚的地方，就是住处/膳宿。",
+      "collocations": ["book accommodation", "student accommodation"],
+      "examples": [
+        { "en": "The price includes accommodation and two meals a day.", "zh": "价格包含住宿和每日两餐。" }
+      ],
+      "synonyms": ["housing", "lodging"],
+      "visual": { "kind": "place", "category": "hotel", "emoji": "🏨" }
+    },
+    {
+      "word": "reservation",
+      "pos": "n.",
+      "meaning": "预订；保留；保留地",
+      "root": "re-(再/向后) + serv(保存) + -ation",
+      "rootNote": "re- 是向后、再，serv 是保存；先把位置保存下来，就是预订。",
+      "collocations": ["make a reservation", "cancel a reservation"],
+      "examples": [
+        { "en": "I made a reservation for two at the restaurant.", "zh": "我在餐厅预订了两个人的位置。" }
+      ],
+      "synonyms": ["booking", "arrangement"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    },
+    {
+      "word": "transfer",
+      "pos": "v./n.",
+      "meaning": "转移；换乘；转让",
+      "root": "trans-(横过) + fer(带)",
+      "rootNote": "trans- 是横过，fer 是带；把人和东西从一处带到另一处，就是转移；换乘也是转移。",
+      "collocations": ["transfer to another train", "a bank transfer"],
+      "examples": [
+        { "en": "You need to transfer to Line 2 at the next station.", "zh": "你需要在下一站换乘二号线。" }
+      ],
+      "synonyms": ["move", "switch"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    },
+    {
+      "word": "fare",
+      "pos": "n.",
+      "meaning": "车费；票价；进展",
+      "root": "far(去) + -e",
+      "rootNote": "fare 原指“去、行走”，后来指行走所需的费用，即车费、票价。",
+      "collocations": ["the bus fare", "pay the fare"],
+      "examples": [
+        { "en": "The bus fare has gone up since last month.", "zh": "公交车费从上个月起上涨了。" }
+      ],
+      "synonyms": ["ticket price", "charge"],
+      "visual": { "kind": "abstract", "category": "money" }
+    },
+    {
+      "word": "journey",
+      "pos": "n./v.",
+      "meaning": "旅程；旅行；行程",
+      "root": "journ(日) + -ey",
+      "rootNote": "拉丁 diurnus 是“一天的”；journey 原指一天的路程，后来泛指旅程。",
+      "collocations": ["a long journey", "set off on a journey"],
+      "examples": [
+        { "en": "The journey from the airport to the hotel takes an hour.", "zh": "从机场到酒店的路程要一个小时。" }
+      ],
+      "synonyms": ["trip", "voyage"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    },
+    {
+      "word": "abroad",
+      "pos": "adv.",
+      "meaning": "在国外；到国外",
+      "root": "a-(在) + broad(宽广)",
+      "rootNote": "a- 是在，broad 是宽广；在宽广的外面，就是到国外、在国外。",
+      "collocations": ["study abroad", "travel abroad"],
+      "examples": [
+        { "en": "She is planning to study abroad for one year.", "zh": "她计划出国学习一年。" }
+      ],
+      "synonyms": ["overseas", "in a foreign country"],
+      "visual": { "kind": "abstract", "category": "travel" }
+    }
+  ]
+}

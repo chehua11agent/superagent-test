@@ -20,6 +20,8 @@
 | [`research/trpg-rules-survey.md`](research/trpg-rules-survey.md) | 跑团规则书与 GitHub 基建调研：Ironsworn / Fate / PbtA / Blades 的取舍、许可边界、技术组合 |
 | [`research/phb-story-dm-review.md`](research/phb-story-dm-review.md) | 5e《玩家手册》剧情设定、DM 指引与故事发展盘点 |
 | [`research/game-visual-solutions-survey.md`](research/game-visual-solutions-survey.md) | 游戏画面 / UI 现成方案与长线引擎调研：三条可视化路线、候选清单、许可证边界 |
+| [`research/cet4-listening-vocab-system.md`](research/cet4-listening-vocab-system.md) | CET-4 听力词汇系统调研：听音优先、2607 词数据、Leitner/加权抽题、7 种题型、按需 TTS、15 天节奏与限制 |
+| [`research/cet4-listening-visual-coverage.md`](research/cet4-listening-visual-coverage.md) | 可视化词覆盖率分析：直接可画 21.7%、场景候选 18.3%、40% 配图预算与版权边界 |
 
 ## 内容与数据
 
@@ -36,6 +38,9 @@
 | [`cet4-dnd-vocab.json`](../data/cet4-dnd-vocab.json) | 150 个映射词的同源导入数据 |
 | [`cet4-syllabus-kb.json`](../data/cet4-syllabus-kb.json) | 4530 个唯一四级大纲词头（释义、Unit、Part、页码） |
 | [`cet4-materials/manifest.json`](../data/cet4-materials/manifest.json) | 两本扫描书的页数、字符数与 SHA-256 清单；全文因版权不公开 |
+| [`cet4-listening/words.json`](../data/cet4-listening/words.json) | 2607 个 CET-4 听力核心词（基础字段）+ 72 个精讲种子词（词根/搭配/原创例句/同义替换） |
+| [`cet4-listening/visual-coverage.json`](../data/cet4-listening/visual-coverage.json) | 可视化覆盖率：直接可画、场景候选、分类计数与抽样 |
+| [`cet4-listening/README.md`](../data/cet4-listening/README.md) | 听力词汇数据的字段、选词口径、重建方式与版权边界 |
 
 ## 来源
 

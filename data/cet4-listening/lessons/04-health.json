@@ -1,0 +1,165 @@
+{
+  "id": "health",
+  "title": "健康心理",
+  "subtitle": "Health & Mind",
+  "emoji": "🫀",
+  "color": "#34d399",
+  "words": [
+    {
+      "word": "patient",
+      "pos": "n./adj.",
+      "meaning": "病人；有耐心的",
+      "root": "pat(忍受) + -ient",
+      "rootNote": "拉丁 pati 是忍受；能忍受痛苦的人是有耐心的，去医院忍受病痛的人则是病人。",
+      "collocations": ["a patient with a fever", "be patient with someone"],
+      "examples": [
+        { "en": "The doctor asked the patient to describe her symptoms.", "zh": "医生请病人描述她的症状。" }
+      ],
+      "synonyms": ["sufferer", "tolerant"],
+      "visual": { "kind": "abstract", "category": "people" }
+    },
+    {
+      "word": "disease",
+      "pos": "n.",
+      "meaning": "疾病；弊病",
+      "root": "dis-(不) + ease(舒适)",
+      "rootNote": "dis- 是不，ease 是舒适；身体不舒适的状态，就是疾病。",
+      "collocations": ["heart disease", "prevent disease"],
+      "examples": [
+        { "en": "Regular exercise can lower the risk of heart disease.", "zh": "规律运动可以降低患心脏病的风险。" }
+      ],
+      "synonyms": ["illness", "sickness"],
+      "visual": { "kind": "abstract", "category": "health" }
+    },
+    {
+      "word": "recover",
+      "pos": "v.",
+      "meaning": "恢复；痊愈；找回",
+      "root": "re-(再) + cover(覆盖/拿回)",
+      "rootNote": "re- 是再，cover 是覆盖、拿回；把失去的健康或东西重新拿回来，就是恢复。",
+      "collocations": ["recover from an illness", "recover lost data"],
+      "examples": [
+        { "en": "It took him two weeks to recover from the flu.", "zh": "他花了两个星期才从流感中恢复。" }
+      ],
+      "synonyms": ["get better", "heal"],
+      "visual": { "kind": "abstract", "category": "health" }
+    },
+    {
+      "word": "injury",
+      "pos": "n.",
+      "meaning": "伤害；损伤；受伤处",
+      "root": "in-(不) + jur(法律/正当) + -y",
+      "rootNote": "拉丁 injuria 是“不公正、伤害”；in- 是不，jur 与法律、正当有关，受到不正当的对待就是伤害。",
+      "collocations": ["a serious injury", "avoid injury"],
+      "examples": [
+        { "en": "The player missed the match because of a knee injury.", "zh": "那名球员因膝伤错过了比赛。" }
+      ],
+      "synonyms": ["harm", "wound"],
+      "visual": { "kind": "abstract", "category": "health" }
+    },
+    {
+      "word": "stress",
+      "pos": "n./v.",
+      "meaning": "压力；强调；重音",
+      "root": "stress(拉紧)",
+      "rootNote": "stress 来自拉丁 strictus“拉紧”；被拉紧的状态就是压力，把某个音拉重就是重音。",
+      "collocations": ["under stress", "stress the importance of"],
+      "examples": [
+        { "en": "Many students feel stress before the final exams.", "zh": "许多学生在期末考试前感到压力。" }
+      ],
+      "synonyms": ["pressure", "strain"],
+      "visual": { "kind": "abstract", "category": "emotion" }
+    },
+    {
+      "word": "pressure",
+      "pos": "n./v.",
+      "meaning": "压力；压强；迫使",
+      "root": "press(压) + -ure(名词)",
+      "rootNote": "press 是压，-ure 是名词后缀；压下来的力量就是压力，也可指物理上的压强。",
+      "collocations": ["under pressure", "put pressure on someone"],
+      "examples": [
+        { "en": "She stayed calm under pressure during the interview.", "zh": "面试时她在压力下保持冷静。" }
+      ],
+      "synonyms": ["stress", "force"],
+      "visual": { "kind": "abstract", "category": "emotion" }
+    },
+    {
+      "word": "balance",
+      "pos": "n./v.",
+      "meaning": "平衡；余额；使平衡",
+      "root": "bi-(二) + lanx(秤盘)",
+      "rootNote": "拉丁 bilanx 是“两个秤盘”；两边重量相等就是平衡，账户两边相抵剩下的是余额。",
+      "collocations": ["keep a balance", "balance work and life"],
+      "examples": [
+        { "en": "It is hard to balance study and part-time work.", "zh": "在学习和兼职之间保持平衡很难。" }
+      ],
+      "synonyms": ["equilibrium", "stability"],
+      "visual": { "kind": "object", "category": "concept", "emoji": "⚖️" }
+    },
+    {
+      "word": "anxiety",
+      "pos": "n.",
+      "meaning": "焦虑；忧虑；渴望",
+      "root": "anx(紧) + -iety",
+      "rootNote": "拉丁 anxius 是忧虑的，angere 是使收紧；心里被收紧的感觉，就是焦虑。",
+      "collocations": ["feel anxiety", "reduce anxiety"],
+      "examples": [
+        { "en": "Deep breathing can help reduce anxiety before a test.", "zh": "深呼吸有助于在考试前减轻焦虑。" }
+      ],
+      "synonyms": ["worry", "nervousness"],
+      "visual": { "kind": "abstract", "category": "emotion" }
+    },
+    {
+      "word": "attitude",
+      "pos": "n.",
+      "meaning": "态度；看法；姿势",
+      "root": "apt(适合) + -itude(状态)",
+      "rootNote": "拉丁 aptitudo 是适合、姿态；apt 是适合，-itude 是状态，后来引申为面对事情的态度。",
+      "collocations": ["a positive attitude", "change your attitude"],
+      "examples": [
+        { "en": "A positive attitude can make learning more effective.", "zh": "积极的态度能让学习更有效。" }
+      ],
+      "synonyms": ["viewpoint", "mindset"],
+      "visual": { "kind": "abstract", "category": "mind" }
+    },
+    {
+      "word": "behavior",
+      "pos": "n.",
+      "meaning": "行为；举止；表现",
+      "root": "be-(使) + hav(拥有) + -ior",
+      "rootNote": "be- 是使，hav 是拥有；一个人所拥有的行事方式，就是行为、举止。",
+      "collocations": ["good behavior", "change behavior"],
+      "examples": [
+        { "en": "The study looks at how music affects human behavior.", "zh": "这项研究考察音乐如何影响人类行为。" }
+      ],
+      "synonyms": ["conduct", "manner"],
+      "visual": { "kind": "abstract", "category": "mind" }
+    },
+    {
+      "word": "confidence",
+      "pos": "n.",
+      "meaning": "信心；信任；把握",
+      "root": "con-(完全) + fid(相信) + -ence",
+      "rootNote": "con- 是完全，fid 是相信；完全相信自己，就是信心；完全相信别人，就是信任。",
+      "collocations": ["build confidence", "lose confidence"],
+      "examples": [
+        { "en": "Speaking English every day helped her build confidence.", "zh": "每天说英语帮助她建立了信心。" }
+      ],
+      "synonyms": ["self-assurance", "trust"],
+      "visual": { "kind": "abstract", "category": "mind" }
+    },
+    {
+      "word": "motivate",
+      "pos": "v.",
+      "meaning": "激励；激发；成为……的动机",
+      "root": "mot(移动) + -ivate",
+      "rootNote": "拉丁 movere 是移动，mot 是移动；推动一个人去做某事，就是激励。",
+      "collocations": ["motivate students", "feel motivated"],
+      "examples": [
+        { "en": "Good teachers know how to motivate their students.", "zh": "好老师知道如何激励学生。" }
+      ],
+      "synonyms": ["encourage", "inspire"],
+      "visual": { "kind": "abstract", "category": "mind" }
+    }
+  ]
+}
