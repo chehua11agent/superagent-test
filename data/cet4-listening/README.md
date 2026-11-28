@@ -80,6 +80,8 @@
 | `theme` | `campus` / `work` / `travel` / `health` / `environment` / `tech` / `society` / `general` |
 | `focus` | 该词所属的易混辨析组 id，以及单条重点讲解；可空 |
 | `handoutPage` | 讲义中的书页页码；没有匹配到为 `null` |
+| `examPriority` | 0–1 考试频率代理权重（词频 + 讲义页码 + 种子加成） |
+| `priorityLabel` | `high` / `mid` / `low`，对应高频/中频/低频 |
 | `family` | 该词所属的词族 id/title；没有为 `null` |
 | `contrast` | 词库级的 632 组近义辨析；每组含词、词性、释义、用法区别、可选例句 |
 
