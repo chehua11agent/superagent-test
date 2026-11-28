@@ -169,6 +169,49 @@ test('快测：全量过词是普查，置信区间为 0', () => {
   assert.equal(estimate.estimate, 20);
 });
 
+
+test('诊断：选错另一个词的选项会记录易混对，并能生成辨析题', () => {
+  const now = 1_000_000;
+  const state = SRS.createState(now);
+  SRS.review(state, 'affect', false, { now, type: 'meaning', chosenId: 'effect' });
+  SRS.review(state, 'affect', false, { now, type: 'meaning', chosenId: 'effect' });
+  const items = [
+    { id: 'affect', word: 'affect', meaning: '影响', band: 2, pos: 'v.' },
+    { id: 'effect', word: 'effect', meaning: '效果', band: 2, pos: 'n.' }
+  ];
+  const result = SRS.diagnose(items, state, now);
+  assert.equal(result.confusions.length, 1);
+  assert.equal(result.confusions[0].count, 2);
+  assert.equal(result.confusions[0].a.id, 'affect');
+  assert.equal(result.confusions[0].b.id, 'effect');
+  assert.ok(result.suggestions.some((suggestion) => suggestion.kind === 'confusion'));
+  const question = Q.makeConfusionQuestion(items, Q.mulberry32(9));
+  assert.equal(question.type, 'confusion');
+  assert.equal(question.options.length, 2);
+  assert.equal(question.options.filter((option) => option.correct).length, 1);
+  assert.ok(question.options.every((option) => option.itemId));
+});
+
+test('诊断：拼写 / 听辨 / 部分认识会分到不同弱项', () => {
+  const now = 1_000_000;
+  const state = SRS.createState(now);
+  SRS.review(state, 'spell', false, { now, type: 'spelling' });
+  SRS.review(state, 'listen', false, { now, type: 'meaning' });
+  SRS.review(state, 'partial', false, { now, type: 'meaning', selfRating: 'fuzzy' });
+  const items = [
+    { id: 'spell', word: 'spell', meaning: '拼写', band: 2, pos: 'v.' },
+    { id: 'listen', word: 'listen', meaning: '听', band: 2, pos: 'v.' },
+    { id: 'partial', word: 'partial', meaning: '部分的；偏袒的', band: 2, pos: 'adj.' }
+  ];
+  const result = SRS.diagnose(items, state, now);
+  assert.equal(result.errors.spelling, 1);
+  assert.equal(result.errors.listening, 2);
+  assert.equal(result.errors.partial, 1);
+  assert.ok(result.spelling.some((entry) => entry.item.id === 'spell'));
+  assert.ok(result.listening.some((entry) => entry.item.id === 'listen'));
+  assert.ok(result.partial.some((entry) => entry.item.id === 'partial'));
+});
+
 test('题目：选义 / 选词各有 4 个唯一选项和 1 个正确答案', () => {
   const pool = DATA.core.slice(0, 60).map((entry) => ({
     id: entry.w.toLowerCase(),

@@ -36,13 +36,13 @@
     return normalizeAnswer(value) === normalizeAnswer(answer);
   }
 
-  function uniqueOptions(correct, candidates, pickText, count, rng) {
+  function uniqueOptions(correct, candidates, pickText, count, rng, pickId) {
     const options = [{ text: correct, correct: true }];
     const seen = new Set([correct]);
     for (const candidate of shuffle(candidates, rng)) {
       const text = pickText(candidate);
       if (!text || seen.has(text)) continue;
-      options.push({ text, correct: false });
+      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined });
       seen.add(text);
       if (options.length >= count) break;
     }
@@ -63,7 +63,7 @@
       prompt: '听发音，选出最贴近的中文意思',
       item,
       audio: item.word,
-      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng),
+      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -76,7 +76,7 @@
       prompt: '听发音，选出你听到的单词',
       item,
       audio: item.word,
-      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng),
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -154,6 +154,21 @@
     };
   }
 
+  function makeConfusionQuestion(items, rng) {
+    if (!items || items.length < 2) return null;
+    const target = items[Math.floor(rng() * items.length)];
+    const options = items.map((item) => ({ text: item.word, correct: item.id === target.id, itemId: item.id }));
+    return {
+      type: 'confusion',
+      title: '易混词辨析',
+      prompt: '听发音，选出你听到的词；这几个词你之前混过',
+      item: target,
+      audio: target.word,
+      options: shuffle(options, rng),
+      explanation: items.map((item) => `${item.word} — ${item.meaning}`).join('；')
+    };
+  }
+
   function makeMatchQuestion(items, rng) {
     if (items.length < 4) return null;
     const picked = shuffle(items, rng).slice(0, 4);
@@ -217,6 +232,7 @@
     makeOrderQuestion,
     makeSynonymQuestion,
     makeMatchQuestion,
+    makeConfusionQuestion,
     makeSeeQuestion,
     buildQuestion
   };

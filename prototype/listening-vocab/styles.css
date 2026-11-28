@@ -858,3 +858,28 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
   word-break: break-all;
 }
 .sync-code-input:focus { border-color: rgba(94, 234, 212, 0.45); }
+
+.diagnosis-panel { margin-top: 14px; }
+.diagnosis-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.diag-card { padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); border-top: 2px solid var(--tone, var(--cyan)); }
+.diag-card span { color: var(--muted); font-size: 10px; letter-spacing: 0.1em; }
+.diag-card strong { display: block; font-size: 28px; letter-spacing: -0.04em; line-height: 1.2; margin: 5px 0; }
+.diag-card p { color: var(--dim); font-size: 10px; line-height: 1.5; min-height: 30px; }
+.diag-confusion { --tone: var(--pink); }
+.diag-partial { --tone: var(--amber); }
+.diag-spelling { --tone: var(--violet); }
+.diag-listening { --tone: var(--cyan); }
+.diagnosis-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.diagnosis-foot span { color: var(--dim); font-size: 10px; max-width: 720px; line-height: 1.6; }
+.feedback-choice { margin-top: 10px; color: var(--pink); font-size: 11px; }
+.feedback-visual { margin-top: 12px; }
+.feedback-visual .visual-tile { display: inline-grid; grid-row: auto; min-height: 96px; min-width: 180px; padding: 12px 26px; }
+.feedback-visual .visual-emoji { font-size: 38px; }
+
+@media (max-width: 980px) {
+  .diagnosis-grid { grid-template-columns: repeat(2, 1fr); }
+  .diagnosis-foot { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 660px) {
+  .diagnosis-grid { grid-template-columns: 1fr; }
+}

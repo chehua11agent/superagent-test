@@ -39,6 +39,7 @@
       createdAt: now,
       day: 1,
       sweep: null,
+      diagnosis: { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } },
       words: {},
       history: {
         total: 0,
@@ -151,6 +152,10 @@
     ws.seen += 1;
     ws.lastSeen = now;
     ws.lastResult = Boolean(correct);
+    if (!Array.isArray(ws.mistakes)) ws.mistakes = [];
+    if (!state.diagnosis) state.diagnosis = { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } };
+    if (!state.diagnosis.confusions) state.diagnosis.confusions = {};
+    if (!state.diagnosis.errors) state.diagnosis.errors = { confusion: 0, partial: 0, spelling: 0, listening: 0 };
 
     if (correct) {
       ws.correct += 1;
@@ -162,6 +167,20 @@
       ws.streak = 0;
       ws.box = Math.max(0, ws.box - 1);
       ws.due = now + WRONG_RETRY_MS;
+      const chosenId = options.chosenId && options.chosenId !== id ? options.chosenId : null;
+      ws.mistakes.push({ type, chosen: chosenId, at: now });
+      if (ws.mistakes.length > 30) ws.mistakes.shift();
+      if (type === 'spelling') state.diagnosis.errors.spelling += 1;
+      else state.diagnosis.errors.listening += 1;
+      if (options.selfRating === 'fuzzy' || options.partial) state.diagnosis.errors.partial += 1;
+      if (chosenId) {
+        const pair = [id, chosenId].sort().join('|');
+        const entry = state.diagnosis.confusions[pair] || { count: 0, lastAt: now };
+        entry.count += 1;
+        entry.lastAt = now;
+        state.diagnosis.confusions[pair] = entry;
+        state.diagnosis.errors.confusion += 1;
+      }
     }
 
     if (options.selfRating) ws.selfRating = options.selfRating;
@@ -253,6 +272,52 @@
     };
   }
 
+  function diagnose(items, state, now = Date.now()) {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    if (!state.diagnosis) state.diagnosis = { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } };
+    const confusions = Object.entries(state.diagnosis.confusions || {})
+      .map(([pair, value]) => {
+        const [a, b] = pair.split('|');
+        return { a: byId.get(a), b: byId.get(b), count: value.count, lastAt: value.lastAt };
+      })
+      .filter((entry) => entry.a && entry.b)
+      .sort((x, y) => y.count - x.count);
+
+    const partial = [];
+    const spelling = [];
+    const listening = [];
+    for (const item of items) {
+      const ws = wordState(state, item.id);
+      if (!ws.seen) continue;
+      const mistakes = Array.isArray(ws.mistakes) ? ws.mistakes : [];
+      const hasSpelling = mistakes.some((mistake) => mistake.type === 'spelling');
+      const hasListening = mistakes.some((mistake) => ['meaning', 'word', 'order', 'synonym', 'match', 'confusion'].includes(mistake.type));
+      const senses = String(item.meaning || '').split(/[；;]/).filter(Boolean);
+      if (ws.selfRating === 'fuzzy' || (senses.length > 1 && ws.wrong > 0)) partial.push({ item, score: masteryScore(ws), senses });
+      if (hasSpelling) spelling.push({ item, score: masteryScore(ws), count: mistakes.filter((mistake) => mistake.type === 'spelling').length });
+      if (hasListening) listening.push({ item, score: masteryScore(ws), count: mistakes.filter((mistake) => ['meaning', 'word', 'order', 'synonym', 'match', 'confusion'].includes(mistake.type)).length });
+    }
+    const byScore = (x, y) => x.score - y.score;
+    partial.sort(byScore);
+    spelling.sort((x, y) => y.count - x.count || x.score - y.score);
+    listening.sort((x, y) => y.count - x.count || x.score - y.score);
+
+    const suggestions = [];
+    for (const conf of confusions.slice(0, 3)) suggestions.push({ kind: 'confusion', ids: [conf.a.id, conf.b.id], label: `${conf.a.word} ↔ ${conf.b.word}`, count: conf.count });
+    for (const entry of partial.slice(0, 3)) suggestions.push({ kind: 'partial', ids: [entry.item.id], label: entry.item.word, count: entry.senses.length });
+    for (const entry of spelling.slice(0, 3)) suggestions.push({ kind: 'spelling', ids: [entry.item.id], label: entry.item.word, count: entry.count });
+    for (const entry of listening.slice(0, 3)) suggestions.push({ kind: 'listening', ids: [entry.item.id], label: entry.item.word, count: entry.count });
+
+    return {
+      confusions: confusions.slice(0, 8).map((entry) => ({ a: entry.a, b: entry.b, count: entry.count, lastAt: entry.lastAt })),
+      partial: partial.slice(0, 8),
+      spelling: spelling.slice(0, 8),
+      listening: listening.slice(0, 8),
+      errors: state.diagnosis.errors,
+      suggestions
+    };
+  }
+
   function masteryStats(items, state, now = Date.now()) {
     let scoreSum = 0;
     let seen = 0;
@@ -295,6 +360,7 @@
     masteryScore,
     seedFromSweep,
     estimateVocabulary,
+    diagnose,
     isMastered,
     isDue,
     weightFor,
