@@ -369,7 +369,7 @@
           <p class="lede">听音 → 词义 / 拼写。2607 个四级核心词按掌握度加权抽题，错词优先、按需 TTS；不做游戏，只做能每天打开的训练台。</p>
           <div class="hero-actions">
             <button class="primary big" data-action="start" data-mode="mix">开始今日 15 题 <span>→</span></button>
-            <button class="ghost" data-action="start" data-mode="spelling">只听写</button>
+            <button class="ghost" data-action="nav" data-screen="sweep">先测词汇量</button>
           </div>
           <div class="hero-meta">
             <span>${DATA.meta.coreCount} 词库</span>
@@ -392,6 +392,18 @@
             <div class="day-progress-head"><span>DAY ${day} / 15</span><span>${streak} 天连续</span></div>
             <div class="day-dots">${Array.from({ length: 15 }, (_, i) => `<i class="${i < day ? 'done' : i === day - 1 ? 'now' : ''}"></i>`).join('')}</div>
           </div>
+        </div>
+      </section>
+
+      <section class="quick-banner">
+        <div>
+          <span class="eyebrow small">COLD START · 3–5 MIN</span>
+          <h3>先花几分钟，量一下你现在认识多少</h3>
+          <p>按词频带抽 125 个词，只判断“认识 / 模糊 / 不认识”，估算词汇量并初始化复习队列。想全过 2607 词也可以，随时能停。</p>
+        </div>
+        <div class="quick-actions">
+          <button class="ghost" data-action="nav" data-screen="sweep">进入快测</button>
+          ${state.sweep?.estimate ? `<span class="quick-baseline">上次基线：约 ${state.sweep.estimate.estimate} 词</span>` : state.sweep && !state.sweep.done && state.sweep.index > 0 ? `<span class="quick-baseline">快测进行中 ${state.sweep.index} / ${state.sweep.queue.length}</span>` : '<span class="quick-baseline">还没测过</span>'}
         </div>
       </section>
 
@@ -457,6 +469,156 @@
       return ['see', 'meaning', 'word', 'spelling', 'meaning', 'order', 'synonym', 'word', 'spelling', 'meaning', 'match', 'word', 'order', 'meaning', 'see'];
     }
     return Array.from({ length: 15 }, () => mode);
+  }
+
+  function buildSweepQueue(mode) {
+    if (mode === 'full') {
+      return ALL.slice().sort((a, b) => a.band - b.band || a.freqRank - b.freqRank).map((item) => item.id);
+    }
+    const queue = [];
+    for (const band of [1, 2, 3, 4, 5]) {
+      const pool = ALL.filter((item) => item.band === band);
+      queue.push(...Q.shuffle(pool, rng).slice(0, 25).map((item) => item.id));
+    }
+    return Q.shuffle(queue, rng);
+  }
+
+  function startSweep(mode = 'sample') {
+    const queue = buildSweepQueue(mode);
+    state.sweep = {
+      mode,
+      queue,
+      index: 0,
+      answers: {},
+      startedAt: Date.now(),
+      finishedAt: null,
+      estimate: null
+    };
+    saveState();
+    screen = 'sweep';
+    render();
+  }
+
+  function sweepItems(sweep) {
+    return sweep.queue.map((id) => INDEX.byId.get(id)).filter(Boolean);
+  }
+
+  function sweepAnswer(rating) {
+    if (!state.sweep || state.sweep.done) return;
+    const sweep = state.sweep;
+    const id = sweep.queue[sweep.index];
+    if (!id) return;
+    sweep.answers[id] = rating;
+    SRS.seedFromSweep(state, id, rating, Date.now());
+    sweep.index += 1;
+    if (sweep.index >= sweep.queue.length) {
+      sweep.done = true;
+      sweep.finishedAt = Date.now();
+      sweep.estimate = SRS.estimateVocabulary(sweepItems(sweep), sweep.answers, ALL);
+    }
+    saveState();
+    render();
+  }
+
+  function renderSweep() {
+    if (!state.sweep) return renderSweepIntro();
+    if (state.sweep.done) return renderSweepResult();
+    return renderSweepCard();
+  }
+
+  function renderSweepIntro() {
+    return `
+      <section class="sweep-intro">
+        <div class="sweep-intro-copy">
+          <span class="eyebrow"><i></i> COLD START · VOCAB CHECK</span>
+          <h1>先别背，<br /><em>先测。</em></h1>
+          <p class="lede">你现在到底认识多少？快速过一遍词，只判断第一反应。结果会写进复习队列：不认识的优先出现，认识的 3 天后用题目验证。</p>
+          <div class="sweep-start-actions">
+            <button class="primary big" data-action="sweep-start" data-mode="sample">3–5 分钟抽样快测 · 125 词</button>
+            <button class="ghost" data-action="sweep-start" data-mode="full">全量过词 · 2607 词</button>
+          </div>
+          <div class="sweep-rules">
+            <div><span>01</span><strong>只看词，不看释义</strong><p>凭第一反应选“认识 / 模糊 / 不认识”，不要停下来回忆。</p></div>
+            <div><span>02</span><strong>抽样按词频分层</strong><p>5 个词频带各抽 25 词，估算比随手抽 125 个更稳。</p></div>
+            <div><span>03</span><strong>自评不等于掌握</strong><p>“认识”只给 3 天后的验证机会，不会直接算已掌握。</p></div>
+          </div>
+        </div>
+        <div class="sweep-intro-panel">
+          <span class="sweep-kicker">WHY QUICK CHECK</span>
+          <h2>没有基线，<br />加权抽题只能瞎猜。</h2>
+          <p>先量一次，系统才知道该把哪些词推到你面前。全量过词适合想知道精确起点的人；抽样适合先跑起来。</p>
+          <div class="sweep-mini-stats">
+            <div><strong>125</strong><span>抽样词数</span></div>
+            <div><strong>2607</strong><span>全库词数</span></div>
+            <div><strong>3–5</strong><span>分钟</span></div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderSweepCard() {
+    const sweep = state.sweep;
+    const item = INDEX.byId.get(sweep.queue[sweep.index]);
+    if (!item) return renderSweepResult();
+    const progress = Math.round((sweep.index / sweep.queue.length) * 100);
+    return `
+      <section class="sweep-screen">
+        <div class="session-head">
+          <div class="session-progress"><i style="width:${progress}%"></i></div>
+          <div class="session-meta">
+            <span>快测 · ${String(sweep.index + 1).padStart(3, '0')} / ${String(sweep.queue.length).padStart(3, '0')}</span>
+            <span>Band ${item.band}</span>
+            <button class="ghost-btn small" data-action="sweep-exit">退出并保存</button>
+          </div>
+        </div>
+        <article class="sweep-card">
+          <div class="q-head">
+            <span class="q-type">快速检测 · ${sweep.mode === 'full' ? '全量过词' : '分层抽样'}</span>
+            <span class="q-mode">凭第一反应</span>
+          </div>
+          <div class="sweep-word">${esc(item.word)}</div>
+          <div class="sweep-phonetic">${esc(item.phonetic || '')}</div>
+          <p class="sweep-prompt">你认识这个词吗？</p>
+          <div class="sweep-actions">
+            <button class="sweep-btn known" data-action="sweep-rate" data-value="known"><strong>认识</strong><small>1</small></button>
+            <button class="sweep-btn fuzzy" data-action="sweep-rate" data-value="fuzzy"><strong>模糊</strong><small>2</small></button>
+            <button class="sweep-btn unknown" data-action="sweep-rate" data-value="unknown"><strong>不认识</strong><small>3</small></button>
+          </div>
+          <div class="sweep-foot">
+            <span>自评只做冷启动；“认识”3 天后用题目验证。</span>
+            <button class="ghost-btn small" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
+          </div>
+        </article>
+      </section>`;
+  }
+
+  function renderSweepResult() {
+    const sweep = state.sweep;
+    const estimate = sweep.estimate || SRS.estimateVocabulary(sweepItems(sweep), sweep.answers, ALL);
+    const title = sweep.mode === 'full' ? '全量过词完成' : '你的起点';
+    return `
+      <section class="sweep-result">
+        <div class="summary-hero">
+          ${ringSvg(Math.min(1, estimate.estimate / Math.max(1, DATA.meta.coreCount)), '认识占比', 150)}
+          <div>
+            <span class="eyebrow"><i></i> VOCAB BASELINE</span>
+            <h1>${title}：约 ${estimate.estimate} 词</h1>
+            <p>${estimate.census ? `全量 ${estimate.sampleSize} 词已过完；认识 ${estimate.known}、模糊 ${estimate.fuzzy}、不认识 ${estimate.unknown}。` : `抽样 ${estimate.sampleSize} 词估算，95% 区间约 ±${estimate.ci} 词；认识 ${estimate.known}、模糊 ${estimate.fuzzy}、不认识 ${estimate.unknown}。`}</p>
+            <div class="summary-actions">
+              <button class="primary" data-action="start" data-mode="mix">开始今日练习</button>
+              <button class="ghost" data-action="sweep-start" data-mode="${sweep.mode}">再测一次</button>
+              <button class="ghost" data-action="nav" data-screen="home">回到今日</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel sweep-band-panel">
+          <div class="panel-head"><h3>分频段结果</h3><span>自评认识 + 0.5 × 模糊</span></div>
+          <div class="sweep-bands">
+            ${estimate.byBand.map((band) => `<div class="sweep-band-row"><span>Band ${band.band}</span><div class="bar"><i style="width:${Math.round(band.rate * 100)}%"></i></div><strong>${Math.round(band.rate * 100)}%</strong><em>${band.sample} 词样本</em></div>`).join('')}
+          </div>
+          <p class="panel-note">自评是主观的：认识的词可能在题里拼不出来。3 天后系统会用听音选义 / 拼写验证，真正掌握度以作答为准。</p>
+        </div>
+      </section>`;
   }
 
   function startSession(mode = 'mix', packId = null) {
@@ -1017,6 +1179,7 @@
     let html = '';
     if (screen === 'home') html = renderHome();
     else if (screen === 'session') html = renderSession();
+    else if (screen === 'sweep') html = renderSweep();
     else if (screen === 'dashboard') html = renderDashboard();
     else if (screen === 'library') html = renderLibrary();
     else if (screen === 'settings') html = renderSettings();
@@ -1208,6 +1371,14 @@
     if (!action) return;
     if (action === 'nav') {
       navTo(element.dataset.screen || 'home');
+    } else if (action === 'sweep-start') {
+      startSweep(element.dataset.mode || 'sample');
+    } else if (action === 'sweep-rate') {
+      sweepAnswer(element.dataset.value);
+    } else if (action === 'sweep-exit') {
+      screen = 'home';
+      saveState();
+      render();
     } else if (action === 'start') {
       startSession(element.dataset.mode || 'mix', element.dataset.pack || null);
     } else if (action === 'play') {
@@ -1325,6 +1496,17 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    if (screen === 'sweep') {
+      if (event.key === 'Escape') {
+        screen = 'home';
+        render();
+        return;
+      }
+      if (/^[1-3]$/.test(event.key) && state.sweep && !state.sweep.done) {
+        sweepAnswer(['known', 'fuzzy', 'unknown'][Number(event.key) - 1]);
+      }
+      return;
+    }
     if (screen !== 'session' || !session || session.done) return;
     if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) {
       if (event.key === 'Enter') {

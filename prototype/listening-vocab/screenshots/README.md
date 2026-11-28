@@ -24,6 +24,10 @@
 | `before-lexicon-lab-wordbank-1440.png` / `-390.png` | Before，PR #23 词库页（裁切到同视口） |
 | `before-lexicon-lab-wordbank-1440-full.png` / `-390-full.png` | Before 原始全页，保留核对 |
 | `after-home-1440.png` | After 首页，1440×1000 |
+| `after-home-baseline-1440.png` | 快测完成后首页：显示「上次基线：约 1799 词」 |
+| `after-sweep-intro-1440.png` | 快测入口：抽样 125 词 / 全量 2607 词 |
+| `after-sweep-card-1440.png` | 快测卡片：只给单词 + 音标，认识 / 模糊 / 不认识 |
+| `after-sweep-result-1440.png` | 快测结果：分层估算 + 95% 区间 + 分频段 |
 | `after-home-full-1440.png` | After 首页全页（含主题包、方法说明） |
 | `after-see-1440.png` | 听音看义：单词 + 词义 + 词根/搭配/例句 |
 | `after-question-1440.png` | 听音选义题目态 |

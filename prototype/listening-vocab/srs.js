@@ -38,6 +38,7 @@
       version: VERSION,
       createdAt: now,
       day: 1,
+      sweep: null,
       words: {},
       history: {
         total: 0,
@@ -181,6 +182,77 @@
     return ws;
   }
 
+
+  function seedFromSweep(state, id, rating, now = Date.now()) {
+    const ws = state.words[id] || createWordState();
+    ws.seen = Math.max(ws.seen, 1);
+    ws.lastSeen = now;
+    ws.selfRating = rating;
+    if (rating === 'known') {
+      ws.correct = Math.max(ws.correct, 1);
+      ws.box = Math.max(ws.box, 2);
+      ws.streak = Math.max(ws.streak, 1);
+      ws.due = Math.max(ws.due || 0, now + 3 * DAY_MS);
+    } else if (rating === 'fuzzy') {
+      ws.box = Math.max(ws.box, 1);
+      ws.due = Math.max(ws.due || 0, now + DAY_MS);
+    } else {
+      ws.box = 0;
+      ws.wrong = Math.max(ws.wrong, 1);
+      ws.due = now;
+    }
+    state.words[id] = ws;
+    return ws;
+  }
+
+  // 分层抽样估计：按词频带估算「认识 + 0.5 × 模糊」的词汇量。
+  // 传入的是参与快测的样本词和全部词（都需要 id / band）。
+  function estimateVocabulary(sampleItems, answers, allItems) {
+    const bands = [1, 2, 3, 4, 5];
+    const population = new Map(bands.map((band) => [band, 0]));
+    for (const item of allItems) population.set(item.band, (population.get(item.band) || 0) + 1);
+    const stats = new Map(bands.map((band) => [band, { band, population: population.get(band) || 0, sample: 0, known: 0, fuzzy: 0, unknown: 0 }]));
+    for (const item of sampleItems) {
+      const entry = stats.get(item.band);
+      if (!entry) continue;
+      const rating = answers[item.id];
+      if (rating === 'known') { entry.sample += 1; entry.known += 1; }
+      else if (rating === 'fuzzy') { entry.sample += 1; entry.fuzzy += 1; }
+      else if (rating === 'unknown') { entry.sample += 1; entry.unknown += 1; }
+    }
+    const byBand = [];
+    let estimate = 0;
+    let variance = 0;
+    let known = 0;
+    let fuzzy = 0;
+    let unknown = 0;
+    let sampleSize = 0;
+    for (const band of bands) {
+      const entry = stats.get(band);
+      const rate = entry.sample ? (entry.known + 0.5 * entry.fuzzy) / entry.sample : 0;
+      const estimatedKnown = rate * entry.population;
+      estimate += estimatedKnown;
+      if (entry.sample > 0) variance += entry.population ** 2 * rate * (1 - rate) / entry.sample;
+      known += entry.known;
+      fuzzy += entry.fuzzy;
+      unknown += entry.unknown;
+      sampleSize += entry.sample;
+      byBand.push({ ...entry, rate, estimatedKnown });
+    }
+    const census = sampleSize === allItems.length;
+    const ci = census ? 0 : 1.96 * Math.sqrt(variance);
+    return {
+      estimate: Math.round(estimate),
+      ci: Math.round(ci),
+      sampleSize,
+      known,
+      fuzzy,
+      unknown,
+      census,
+      byBand
+    };
+  }
+
   function masteryStats(items, state, now = Date.now()) {
     let scoreSum = 0;
     let seen = 0;
@@ -221,6 +293,8 @@
     createState,
     wordState,
     masteryScore,
+    seedFromSweep,
+    estimateVocabulary,
     isMastered,
     isDue,
     weightFor,

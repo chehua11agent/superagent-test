@@ -111,6 +111,64 @@ test('SRS：掌握度统计覆盖已见、已掌握、到期、薄弱', () => {
   assert.ok(stats.accuracy > 0 && stats.accuracy < 1);
 });
 
+
+test('快测：自评认识/模糊/不认识只做冷启动，不直接算已掌握', () => {
+  const state = SRS.createState(0);
+  const now = 1_000_000;
+  SRS.seedFromSweep(state, 'known', 'known', now);
+  const known = SRS.wordState(state, 'known');
+  assert.equal(known.box, 2);
+  assert.equal(known.due, now + 3 * DAY);
+  assert.equal(known.selfRating, 'known');
+  assert.equal(SRS.isMastered(known), false);
+
+  SRS.seedFromSweep(state, 'fuzzy', 'fuzzy', now);
+  const fuzzy = SRS.wordState(state, 'fuzzy');
+  assert.equal(fuzzy.box, 1);
+  assert.equal(fuzzy.due, now + DAY);
+
+  SRS.seedFromSweep(state, 'unknown', 'unknown', now);
+  const unknown = SRS.wordState(state, 'unknown');
+  assert.equal(unknown.box, 0);
+  assert.equal(unknown.due, now);
+  assert.equal(unknown.wrong, 1);
+});
+
+test('快测：分层抽样估算词汇量并给 95% 区间', () => {
+  const all = [];
+  const sample = [];
+  const answers = {};
+  for (let band = 1; band <= 5; band += 1) {
+    for (let i = 0; i < 10; i += 1) {
+      const item = { id: `b${band}-${i}`, band };
+      all.push(item);
+      if (i < 5) sample.push(item);
+    }
+  }
+  for (const item of sample) {
+    const band = item.band;
+    answers[item.id] = band === 1 ? 'known' : band === 2 ? 'unknown' : 'fuzzy';
+  }
+  const estimate = SRS.estimateVocabulary(sample, answers, all);
+  assert.equal(estimate.sampleSize, 25);
+  assert.equal(estimate.known, 5);
+  assert.equal(estimate.unknown, 5);
+  assert.equal(estimate.fuzzy, 15);
+  assert.ok(estimate.estimate > 0);
+  assert.ok(estimate.ci > 0);
+  assert.equal(estimate.byBand.length, 5);
+  assert.equal(estimate.byBand[0].rate, 1);
+});
+
+test('快测：全量过词是普查，置信区间为 0', () => {
+  const all = Array.from({ length: 20 }, (_, i) => ({ id: `w${i}`, band: (i % 5) + 1 }));
+  const answers = Object.fromEntries(all.map((item) => [item.id, 'known']));
+  const estimate = SRS.estimateVocabulary(all, answers, all);
+  assert.equal(estimate.census, true);
+  assert.equal(estimate.ci, 0);
+  assert.equal(estimate.estimate, 20);
+});
+
 test('题目：选义 / 选词各有 4 个唯一选项和 1 个正确答案', () => {
   const pool = DATA.core.slice(0, 60).map((entry) => ({
     id: entry.w.toLowerCase(),
