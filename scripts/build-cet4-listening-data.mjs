@@ -202,6 +202,20 @@ function pickSynonymGroup(word, groups) {
   return candidates[0];
 }
 
+function examPriority(rank, handoutPage, seed) {
+  let value;
+  if (!rank) value = 0.15;
+  else if (rank <= 1000) value = 1;
+  else if (rank <= 2000) value = 0.85;
+  else if (rank <= 3000) value = 0.7;
+  else if (rank <= 5000) value = 0.5;
+  else if (rank <= 8000) value = 0.3;
+  else value = 0.15;
+  if (handoutPage) value += 0.05;
+  if (seed) value += 0.05;
+  return Math.min(1, Math.round(value * 100) / 100);
+}
+
 function bandOf(rank) {
   if (!rank) return 5;
   if (rank <= 1500) return 1;
@@ -315,6 +329,12 @@ const canonicalCategory = (category) => {
   return category || 'concept';
 };
 
+for (const word of words) {
+  word.examPriority = examPriority(word.freqRank, word.handoutPage, word.seed);
+  word.priorityLabel = word.examPriority >= 0.75 ? 'high' : word.examPriority >= 0.45 ? 'mid' : 'low';
+}
+
+const highCount = words.filter((word) => word.examPriority >= 0.75).length;
 const seedWords = words.filter((w) => w.seed);
 const visualWords = words.filter((w) => w.visual?.kind !== 'abstract');
 const directCount = visualWords.length;
@@ -375,6 +395,7 @@ const wordsDocument = {
     generatedAt: new Date().toISOString().slice(0, 10),
     coreCount: words.length,
     seedCount: seedWords.length,
+    highCount,
     selection: '公开 CET-4 2607 词表作为选词键；释义、词性、词频、词根与同义组来自 ECDICT（MIT）。词表本身为事实性清单，不复制第三方站点释义。',
     sources: [
       'ECDICT (https://github.com/skywind3000/ECDICT), MIT License',
@@ -418,6 +439,8 @@ const compactCore = words.map((w) => ({
   c: w.visual?.category || 'concept',
   hp: w.handoutPage || null,
   fam: w.family ? w.family.id : null,
+  ep: w.examPriority,
+  pl: w.priorityLabel,
   tier: w.visualTier
 }));
 
@@ -427,6 +450,7 @@ window.LISTENING_DATA = ${JSON.stringify({
   meta: {
     coreCount: words.length,
     seedCount: seedWords.length,
+    highCount,
     coverage: { total: coverage.total, visualizable: coverage.visualizable, ratio: coverage.ratio, sceneCandidates: coverage.sceneCandidates, budgetRatio: coverage.budgetRatio },
     generatedAt: coverage.generatedAt,
     packs: lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, emoji: l.emoji, color: l.color, count: l.words.length })),
@@ -474,5 +498,6 @@ console.log('focus: pairs', focusPairs.length, 'notes', Object.keys(focusNotes).
 console.log('handout matched', Object.keys(handoutPages).length);
 console.log('families', families.length);
 console.log('contrast groups', contrastGroups.length);
+console.log('high priority', highCount);
 console.log('categories:', byCategory);
 console.log('wrote words.json, visual-coverage.json, prototype/listening-vocab/data.js');
