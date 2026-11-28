@@ -11,6 +11,8 @@ python3 -m http.server 8080
 # 打开 http://127.0.0.1:8080/prototype/listening-vocab/
 ```
 
+在线预览（预览分支部署）：<https://chehua11agent.github.io/superagent-test/prototype/listening-vocab/>
+
 单文件版：`standalone.html`（由 `node scripts/build-listening-standalone.mjs` 生成），把 CSS/JS/data 全部内联，适合直接分享或用 htmlpreview 打开。
 
 带演示进度预览：
