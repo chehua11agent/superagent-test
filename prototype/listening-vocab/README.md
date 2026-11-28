@@ -62,6 +62,14 @@ http://127.0.0.1:8080/prototype/listening-vocab/?demo=1
 - 答错反馈会显示「你选的是 X——和正确答案混了」，并给出多义、词根、搭配、例句；可视词同时显示图像位。
 - 诊断是**词级**的，不是义项级；「多义/部分」只能提示，不能精确到某个义项。义项级 SRS 需要改数据模型，留待后续。
 
+## 精讲搜索与易混辨析
+
+- 词库搜索现在覆盖：单词、中文释义、词根、搭配、例句、同义词、辨析和重点讲解；筛选「辨析/精讲」只看有额外讲解的词。
+- `data/cet4-listening/focus.json` 收录第一批 **11 组易混词**（aboard/abroad、adapt/adopt、altitude/attitude、contact/contract、principal/principle、assistant/assistance、economic/economical、sensible/sensitive、ensure/insure、career/carrier、acquire/inquire）和 **11 条单词语义/拼写讲解**（affect、dessert、personnel、besides、loose、industrial、respect、process、vacation、apparent、contribute）。
+- 每组辨析有：区别、记忆点、两个例句；单条讲解有：记忆点 + 例句。
+- 反馈卡、词库详情页会显示「易混辨析 / 重点讲解」；同一个词错 2 次以上，详情页顶部显示「你已经错了 N 次，重点看这里」。
+- 覆盖仍是第一批，不是 2607 词全量精讲；后续按错误频次继续补。
+
 ## 数据记录与同步
 
 - 进度默认存在当前浏览器的 `localStorage`：同一台设备同一个浏览器会自动保留；手机和电脑是两份独立数据。

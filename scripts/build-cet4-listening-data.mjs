@@ -217,6 +217,14 @@ const synonymGroups = await readJson(join(DATA, 'source/synonyms.json'));
 const lessonFiles = (await readdir(join(DATA, 'lessons'))).filter((f) => f.endsWith('.json')).sort();
 const lessons = [];
 for (const file of lessonFiles) lessons.push(await readJson(join(DATA, 'lessons', file)));
+let focus = { pairs: [], notes: {} };
+try {
+  focus = await readJson(join(DATA, 'focus.json'));
+} catch {
+  focus = { pairs: [], notes: {} };
+}
+const focusPairs = Array.isArray(focus.pairs) ? focus.pairs : [];
+const focusNotes = focus.notes && typeof focus.notes === 'object' ? focus.notes : {};
 
 const coreSet = new Set(core.map((entry) => entry.w.toLowerCase()));
 const rootMap = buildRootMap(rootRecords);
@@ -261,6 +269,10 @@ const words = core.map((entry) => {
     visualScore: visual.score,
     theme: lesson ? lesson.id : classifyTheme(cleaned.meaning),
     lesson: lesson?.lesson.id || null,
+    focus: {
+      pairs: focusPairs.filter((pair) => (pair.words || []).map((w) => w.toLowerCase()).includes(id)).map((pair) => pair.id),
+      note: focusNotes[id] || null
+    },
     seed: Boolean(lesson)
   };
   return word;
@@ -351,10 +363,11 @@ const wordsDocument = {
     color: lesson.color,
     words: lesson.words.map((w) => w.word.toLowerCase())
   })),
+  focus,
   words
 };
 
-const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
+const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
 await writeFile(join(DATA, 'words.json'), wordsJson);
 await writeFile(join(DATA, 'visual-coverage.json'), `${JSON.stringify(coverage, null, 2)}\n`);
 
@@ -379,9 +392,11 @@ window.LISTENING_DATA = ${JSON.stringify({
     seedCount: seedWords.length,
     coverage: { total: coverage.total, visualizable: coverage.visualizable, ratio: coverage.ratio, sceneCandidates: coverage.sceneCandidates, budgetRatio: coverage.budgetRatio },
     generatedAt: coverage.generatedAt,
-    packs: lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, emoji: l.emoji, color: l.color, count: l.words.length }))
+    packs: lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, emoji: l.emoji, color: l.color, count: l.words.length })),
+    focus: { pairs: focusPairs.length, notes: Object.keys(focusNotes).length }
   },
   core: compactCore,
+  focus,
   packs: lessons.map((lesson) => ({
     id: lesson.id,
     title: lesson.title,
@@ -413,5 +428,6 @@ await writeFile(join(PROTOTYPE, 'data.js'), dataJs);
 
 console.log(`words: ${words.length}, seed: ${seedWords.length}`);
 console.log(`visual direct: ${directCount} (${(coverage.ratio * 100).toFixed(1)}%), scene candidates: ${sceneCandidates.length}, budget: ${(coverage.budgetRatio * 100).toFixed(1)}%`);
+console.log('focus: pairs', focusPairs.length, 'notes', Object.keys(focusNotes).length);
 console.log('categories:', byCategory);
 console.log('wrote words.json, visual-coverage.json, prototype/listening-vocab/data.js');

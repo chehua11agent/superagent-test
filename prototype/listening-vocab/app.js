@@ -78,6 +78,9 @@
   const INDEX = buildWordIndex();
   const ALL = INDEX.all;
   const PACKS = INDEX.packs;
+  const FOCUS = DATA.focus || { pairs: [], notes: {} };
+  const FOCUS_PAIRS = Array.isArray(FOCUS.pairs) ? FOCUS.pairs : [];
+  const FOCUS_NOTES = FOCUS.notes && typeof FOCUS.notes === 'object' ? FOCUS.notes : {};
 
   function loadState() {
     try {
@@ -328,6 +331,34 @@
 
   function statCard(label, value, hint, tone = '') {
     return `<div class="stat-card ${tone}"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(hint)}</small></div>`;
+  }
+
+  function focusFor(item) {
+    const note = FOCUS_NOTES[item.id] || null;
+    const pairs = FOCUS_PAIRS.filter((pair) => (pair.words || []).map((word) => word.toLowerCase()).includes(item.id));
+    return { note, pairs };
+  }
+
+  function focusSearchText(item) {
+    const { note, pairs } = focusFor(item);
+    return [
+      note ? `${note.title} ${note.note}` : '',
+      ...pairs.map((pair) => `${pair.title} ${pair.difference} ${pair.memory} ${(pair.examples || []).map((example) => example.en).join(' ')}`)
+    ].join(' ');
+  }
+
+  function focusBlock(item, compact = false) {
+    const { note, pairs } = focusFor(item);
+    if (!note && !pairs.length) return '';
+    return `<div class="focus-box ${compact ? 'focus-compact' : ''}">
+      ${note ? `<div class="focus-item"><span>重点讲解</span><h4>${esc(note.title)}</h4><p>${esc(note.note)}</p>${note.example && !compact ? `<p class="example-en">${esc(note.example.en)}</p><p class="example-zh">${esc(note.example.zh)}</p>` : ''}</div>` : ''}
+      ${pairs.map((pair) => `<div class="focus-item"><span>易混辨析</span><h4>${esc(pair.title)}</h4><p>${esc(pair.difference)}</p><p class="focus-memory">${esc(pair.memory)}</p>${!compact && pair.examples && pair.examples[0] ? `<p class="example-en">${esc(pair.examples[0].en)}</p><p class="example-zh">${esc(pair.examples[0].zh)}</p>` : ''}</div>`).join('')}
+    </div>`;
+  }
+
+  function mistakeCount(item) {
+    const ws = SRS.wordState(state, item.id);
+    return Array.isArray(ws.mistakes) ? ws.mistakes.length : 0;
   }
 
   function visualBadge(item) {
@@ -978,6 +1009,7 @@
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
+        ${focusBlock(item, true)}
         ${dnaBlock(item)}
         <div class="feedback-actions">
           ${exampleAudioButton(item)}
@@ -1051,6 +1083,10 @@
   function renderDashboard() {
     const s = stats();
     const diag = SRS.diagnose(ALL, state, Date.now());
+    const focusList = ALL
+      .filter((item) => mistakeCount(item) > 0 && (focusFor(item).note || focusFor(item).pairs.length || item.seed))
+      .sort((a, b) => mistakeCount(b) - mistakeCount(a))
+      .slice(0, 6);
     const day = currentDay();
     const streak = streakDays();
     const weak = ALL.filter((item) => {
@@ -1100,6 +1136,13 @@
           <button class="primary" data-action="start-diagnosis">针对性训练</button>
         </div>
       </section>
+
+      ${focusList.length ? `<section class="panel focus-panel">
+        <div class="panel-head"><h3>重点讲解</h3><span>按你的错误次数排</span></div>
+        <div class="focus-list">
+          ${focusList.map((item) => `<button class="focus-word" data-action="open-detail" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>错 ${mistakeCount(item)} 次</em></button>`).join('')}
+        </div>
+      </section>` : ''}
 
       <section class="dashboard-grid two">
         <div class="panel">
@@ -1154,11 +1197,21 @@
     return ALL.filter((item) => {
       const ws = SRS.wordState(state, item.id);
       if (ui.libraryFilter === 'seed' && !item.seed) return false;
+      if (ui.libraryFilter === 'focus' && !item.seed && !focusFor(item).note && !focusFor(item).pairs.length) return false;
       if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
       if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
       if (ui.libraryFilter === 'unseen' && ws.seen) return false;
       if (!query) return true;
-      return item.word.toLowerCase().includes(query) || item.meaning.includes(query);
+      return [
+        item.word,
+        item.meaning,
+        item.root && item.root.form,
+        item.root && item.root.note,
+        ...(item.collocations || []),
+        ...(item.synonyms || []),
+        ...(item.examples || []).map((example) => `${example.en} ${example.zh}`),
+        focusSearchText(item)
+      ].filter(Boolean).join(' ').toLowerCase().includes(query);
     });
   }
 
@@ -1169,9 +1222,9 @@
         <span class="muted">听音 · 看义 · 词根 · 搭配</span>
       </section>
       <div class="library-toolbar">
-        <input id="library-search" class="search-input" type="search" placeholder="搜单词或中文释义…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
+        <input id="library-search" class="search-input" type="search" placeholder="搜单词 / 释义 / 搭配 / 辨析…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
         <div class="filter-chips">
-          ${[['all', '全部'], ['seed', '精讲 72'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
         </div>
       </div>
       <div id="library-list">${renderLibraryListHtml()}</div>`;
@@ -1216,7 +1269,9 @@
           <button class="ghost" data-action="mark-known" data-id="${esc(item.id)}">标记认识</button>
           <button class="ghost" data-action="mark-unknown" data-id="${esc(item.id)}">标记不认识</button>
         </div>
+        ${mistakeCount(item) >= 2 ? `<div class="review-warning">这个词你已经错了 ${mistakeCount(item)} 次，重点看下面。</div>` : ''}
         ${visualTile(item)}
+        ${focusBlock(item)}
         ${dnaBlock(item)}
         <div class="drawer-meta">
           <span>掌握度 ${pct(SRS.masteryScore(ws))}</span>
@@ -1654,6 +1709,10 @@
       nextQuestion();
     } else if (action === 'exit-session') {
       finishEarly();
+    } else if (action === 'open-detail') {
+      screen = 'library';
+      detailId = element.dataset.id;
+      render();
     } else if (action === 'detail') {
       detailId = element.dataset.id;
       render();

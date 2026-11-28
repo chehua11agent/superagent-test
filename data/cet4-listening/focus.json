@@ -1,0 +1,182 @@
+{
+  "pairs": [
+    {
+      "id": "aboard-abroad",
+      "title": "aboard vs abroad",
+      "words": ["aboard", "abroad"],
+      "difference": "aboard 是“在船/飞机/车上”；abroad 是“在国外/到国外”。",
+      "memory": "aboard 里有 board（甲板/登机）；abroad 里有 broad（宽广），到宽广的外面去。",
+      "examples": [
+        { "en": "All passengers are now aboard the plane.", "zh": "所有乘客现在都已登机。" },
+        { "en": "She plans to study abroad next year.", "zh": "她计划明年出国学习。" }
+      ]
+    },
+    {
+      "id": "adapt-adopt",
+      "title": "adapt vs adopt",
+      "words": ["adapt", "adopt"],
+      "difference": "adapt 是“适应/改编”；adopt 是“采用/收养”。",
+      "memory": "adapt 的 -apt 像 apt（合适的），使自己合适 → 适应；adopt 的 opt 是“选择”，选过来 → 采用/收养。",
+      "examples": [
+        { "en": "It takes time to adapt to a new environment.", "zh": "适应新环境需要时间。" },
+        { "en": "The school decided to adopt a new teaching method.", "zh": "学校决定采用一种新教学法。" }
+      ]
+    },
+    {
+      "id": "altitude-attitude",
+      "title": "altitude vs attitude",
+      "words": ["altitude", "attitude"],
+      "difference": "altitude 是“高度/海拔”；attitude 是“态度”。",
+      "memory": "altitude 开头 alt 像 altitude 的“高”；attitude 开头 atti，想“态度”。",
+      "examples": [
+        { "en": "The plane is flying at a high altitude.", "zh": "飞机正在高空飞行。" },
+        { "en": "A positive attitude helps you learn faster.", "zh": "积极的态度能让你学得更快。" }
+      ]
+    },
+    {
+      "id": "contact-contract",
+      "title": "contact vs contract",
+      "words": ["contact", "contract"],
+      "difference": "contact 是“联系/接触”；contract 是“合同/收缩”。",
+      "memory": "contact 里有 act（行动/接触）；contract 里有 tract（拉紧），把条款拉到一起 → 合同。",
+      "examples": [
+        { "en": "Please contact me if you have any questions.", "zh": "如果有问题请联系我。" },
+        { "en": "Read the contract carefully before signing.", "zh": "签字前仔细读合同。" }
+      ]
+    },
+    {
+      "id": "principal-principle",
+      "title": "principal vs principle",
+      "words": ["principal", "principle"],
+      "difference": "principal 是“校长/主要的”；principle 是“原则/原理”。",
+      "memory": "principal 结尾 pal（朋友/人）→ 校长；principle 结尾 ple → 原则。",
+      "examples": [
+        { "en": "The principal spoke at the opening ceremony.", "zh": "校长在开学典礼上讲话。" },
+        { "en": "Honesty is one of his basic principles.", "zh": "诚实是他的基本原则之一。" }
+      ]
+    },
+    {
+      "id": "assistant-assistance",
+      "title": "assistant vs assistance",
+      "words": ["assistant", "assistance"],
+      "difference": "assistant 是“助手（人）”；assistance 是“帮助（抽象）”。",
+      "memory": "-ant 常表示人（assistant）；-ance 常表示抽象名词（assistance）。",
+      "examples": [
+        { "en": "She works as a research assistant.", "zh": "她做研究助理。" },
+        { "en": "He offered assistance to the new students.", "zh": "他向新生提供了帮助。" }
+      ]
+    },
+    {
+      "id": "economic-economical",
+      "title": "economic vs economical",
+      "words": ["economic", "economical"],
+      "difference": "economic 是“经济的（领域）”；economical 是“节约的/经济实惠的”。",
+      "memory": "-ic 指经济领域；-ical 指省钱、划算。",
+      "examples": [
+        { "en": "The country is facing serious economic problems.", "zh": "这个国家面临严重的经济问题。" },
+        { "en": "This small car is very economical on fuel.", "zh": "这辆小车很省油。" }
+      ]
+    },
+    {
+      "id": "sensible-sensitive",
+      "title": "sensible vs sensitive",
+      "words": ["sensible", "sensitive"],
+      "difference": "sensible 是“明智的/合理的”；sensitive 是“敏感的/灵敏的”。",
+      "memory": "sensible 有 sense（判断力）；sensitive 有 sense（感知），容易感知 → 敏感。",
+      "examples": [
+        { "en": "It was a sensible decision to leave early.", "zh": "早点离开是个明智的决定。" },
+        { "en": "She is sensitive to criticism.", "zh": "她对批评很敏感。" }
+      ]
+    },
+    {
+      "id": "ensure-insure",
+      "title": "ensure vs insure",
+      "words": ["ensure", "insure"],
+      "difference": "ensure 是“确保”；insure 是“给……保险”。",
+      "memory": "ensure 的 en- 是“使”；insure 的 in- 和 insurance（保险）同源。",
+      "examples": [
+        { "en": "Please ensure that the door is locked.", "zh": "请确保门锁好了。" },
+        { "en": "You should insure your luggage before the trip.", "zh": "旅行前你应该给行李投保。" }
+      ]
+    },
+    {
+      "id": "career-carrier",
+      "title": "career vs carrier",
+      "words": ["career", "carrier"],
+      "difference": "career 是“职业生涯”；carrier 是“承运人/载体/航母”。",
+      "memory": "career 是人的职业道路；carrier 来自 carry（携带），携带的人/物。",
+      "examples": [
+        { "en": "She built a career in journalism.", "zh": "她在新闻业建立了自己的职业生涯。" },
+        { "en": "The airline is the largest carrier in the region.", "zh": "这家航空公司是该地区最大的承运人。" }
+      ]
+    },
+    {
+      "id": "acquire-inquire",
+      "title": "acquire vs inquire",
+      "words": ["acquire", "inquire"],
+      "difference": "acquire 是“获得/习得”；inquire 是“询问/调查”。",
+      "memory": "acquire 有 quir（寻求）→ 得到；inquire 有 in（向内）+ quire（问）→ 询问。",
+      "examples": [
+        { "en": "Children acquire language through listening.", "zh": "孩子通过听来习得语言。" },
+        { "en": "I called to inquire about the job.", "zh": "我打电话询问那份工作。" }
+      ]
+    }
+  ],
+  "notes": {
+    "affect": {
+      "title": "affect vs effect",
+      "note": "affect 是动词“影响”；effect 是名词“效果/影响”。听力里先抓词性：affect 后面常跟宾语，effect 前面常有 the/an。",
+      "example": { "en": "Noise can affect your concentration.", "zh": "噪音会影响你的注意力。" }
+    },
+    "dessert": {
+      "title": "dessert vs desert",
+      "note": "dessert 双 s，是“甜点”；desert 单 s，是“沙漠/抛弃”。记法：甜点想多吃一份，所以多一个 s。",
+      "example": { "en": "We had ice cream for dessert.", "zh": "我们甜点吃了冰淇淋。" }
+    },
+    "personnel": {
+      "title": "personnel vs personal",
+      "note": "personnel 是“全体人员/人事”；personal 是“个人的”。-nel 结尾指人员。",
+      "example": { "en": "All personnel must wear ID badges.", "zh": "所有员工都必须佩戴工牌。" }
+    },
+    "besides": {
+      "title": "besides vs beside",
+      "note": "besides 是“除……之外还有”；beside 是“在……旁边”。多一个 s，多一层“另外”。",
+      "example": { "en": "Besides English, she speaks French.", "zh": "除了英语，她还会说法语。" }
+    },
+    "loose": {
+      "title": "loose vs lose",
+      "note": "loose 是形容词“宽松的/松的”；lose 是动词“丢失/输掉”。loose 多一个 o，想“松松的”。",
+      "example": { "en": "These shoes are too loose.", "zh": "这双鞋太松了。" }
+    },
+    "industrial": {
+      "title": "industrial vs industrious",
+      "note": "industrial 是“工业的”；industrious 是“勤奋的”。-ial 指工业，-ious 指人的品质。",
+      "example": { "en": "The city is an important industrial center.", "zh": "这座城市是重要的工业中心。" }
+    },
+    "respect": {
+      "title": "respect vs expect",
+      "note": "respect 是“尊重/方面”；expect 是“期待/预料”。re- 再/回 → 尊重；ex- 向外 → 期待。",
+      "example": { "en": "I respect your opinion.", "zh": "我尊重你的意见。" }
+    },
+    "process": {
+      "title": "process vs progress",
+      "note": "process 是“过程/处理”；progress 是“进步/进展”。process 有 cess（走）→ 过程；progress 有 gress（走）→ 向前进步。",
+      "example": { "en": "Learning a language is a slow process.", "zh": "学语言是一个缓慢的过程。" }
+    },
+    "vacation": {
+      "title": "vacation vs vocation",
+      "note": "vacation 是“假期”；vocation 是“职业/使命”。vac- 空 → 空闲；voc- 叫/声音 → 被召唤去做的事。",
+      "example": { "en": "We are planning a summer vacation.", "zh": "我们在计划暑假。" }
+    },
+    "apparent": {
+      "title": "apparent 的记忆点",
+      "note": "apparent = 表面上的/明显的。appear（出现）+-ent → 看得见的；听听力时注意它常和 obvious、seem 同义替换。",
+      "example": { "en": "It was apparent that she was tired.", "zh": "很明显她累了。" }
+    },
+    "contribute": {
+      "title": "contribute 的记忆点",
+      "note": "con-（共同）+ tribute（给予）→ 贡献；contribute to 是高频搭配，听力里常表示“导致/有助于”。",
+      "example": { "en": "Exercise contributes to good health.", "zh": "运动有助于健康。" }
+    }
+  }
+}
