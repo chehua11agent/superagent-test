@@ -16,6 +16,7 @@
 | `lessons/06-tech.json` | 科技社会 12 词精讲 |
 | `focus.json` | 易混词辨析（11 组）+ 重点讲解（11 条） |
 | `families.json` | 16 组词族 / 词形（62 个词，含核心词与少量基础/派生词） |
+| `contrast.json` | 632 组近义辨析（ECDICT resemble 过滤，含中文用法区别） |
 | `handout-map.json` | 讲义 OCR 的词头 → 书页页码索引（1987/2607，76.2%）；不含原书释义 |
 | `source/ecdict-core.json` | 从 ECDICT 抽取的 2607 词基础字段（MIT） |
 | `source/wordroots.json` | ECDICT `wordroot` 子集 |
@@ -80,6 +81,7 @@
 | `focus` | 该词所属的易混辨析组 id，以及单条重点讲解；可空 |
 | `handoutPage` | 讲义中的书页页码；没有匹配到为 `null` |
 | `family` | 该词所属的词族 id/title；没有为 `null` |
+| `contrast` | 词库级的 632 组近义辨析；每组含词、词性、释义、用法区别、可选例句 |
 
 ## 重建
 
@@ -117,3 +119,4 @@ node scripts/build-cet4-listening-data.mjs
 - **focus.json** 的辨析/讲解为原创内容，未从版权词书复制；引用词书只用于确定 CET-4 词头与单元覆盖。
 - **handout-map.json** 只包含词头 + 页码索引，不含讲义释义/例句/插图；原始 PDF 和 OCR 全文不进入仓库。
 - **families.json** 的词族分组参考讲义中的核心词/星号派生词，但释义和说明用 ECDICT 与原创表达重写，未整段复制原书。
+- **contrast.json** 来自 ECDICT `resemble` 的 MIT 数据，按现有 2607 词过滤，只保留含至少 2 个核心词的组；中文用法区别来自 ECDICT。

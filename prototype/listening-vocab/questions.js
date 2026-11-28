@@ -169,6 +169,39 @@
     };
   }
 
+  function makeContrastQuestion(group, rng) {
+    if (!group || !Array.isArray(group.words) || group.words.length < 2) return null;
+    const coreWords = group.words.filter((word) => word.core && word.meaning);
+    if (!coreWords.length) return null;
+    const withExample = group.words.filter((word) => word.core && word.example && word.example.en);
+    let target;
+    let prompt;
+    if (withExample.length) {
+      target = withExample[Math.floor(rng() * withExample.length)];
+      const escaped = String(target.word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const sentence = String(target.example.en).replace(new RegExp(escaped, 'i'), '____');
+      prompt = `选词填空：${sentence}`;
+    } else {
+      const withDefinition = group.words.filter((word) => word.core && word.definition);
+      target = withDefinition[Math.floor(rng() * withDefinition.length)];
+      prompt = `这组近义表达里，表示「${target.definition}」的是？`;
+    }
+    if (!target) return null;
+    const options = shuffle(group.words.map((word) => ({
+      text: word.word,
+      correct: word.word === target.word,
+      itemId: word.word
+    })), rng);
+    return {
+      type: 'contrast',
+      title: '近义辨析',
+      prompt,
+      itemWord: target.word,
+      options,
+      explanation: `${group.description || '近义辨析'} ${group.words.map((word) => `${word.word}：${word.definition || word.meaning || ''}`).join('；')}`
+    };
+  }
+
   function makeFamilyQuestion(family, rng) {
     if (!family || !Array.isArray(family.members) || family.members.length < 2) return null;
     const base = family.members.find((member) => member.word === family.base) || family.members[0];
@@ -256,6 +289,7 @@
     makeMatchQuestion,
     makeConfusionQuestion,
     makeFamilyQuestion,
+    makeContrastQuestion,
     makeSeeQuestion,
     buildQuestion
   };

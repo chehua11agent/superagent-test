@@ -243,6 +243,13 @@ const familyByWord = new Map();
 for (const family of families) {
   for (const member of family.members || []) familyByWord.set(String(member.word).toLowerCase(), { id: family.id, title: family.title });
 }
+let contrast = { groups: [] };
+try {
+  contrast = await readJson(join(DATA, 'contrast.json'));
+} catch {
+  contrast = { groups: [] };
+}
+const contrastGroups = Array.isArray(contrast.groups) ? contrast.groups : [];
 
 const coreSet = new Set(core.map((entry) => entry.w.toLowerCase()));
 const rootMap = buildRootMap(rootRecords);
@@ -385,6 +392,7 @@ const wordsDocument = {
   })),
   focus,
   families,
+  contrast,
   handout: {
     source: handout.source || '',
     matchedCore: Object.keys(handoutPages).length,
@@ -394,7 +402,7 @@ const wordsDocument = {
   words
 };
 
-const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "families": ${JSON.stringify(wordsDocument.families, null, 2).replace(/\n/g, '\n  ')},\n  "handout": ${JSON.stringify(wordsDocument.handout, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
+const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "families": ${JSON.stringify(wordsDocument.families, null, 2).replace(/\n/g, '\n  ')},\n  "contrast": ${JSON.stringify(wordsDocument.contrast).replace(/\n/g, '\n  ')},\n  "handout": ${JSON.stringify(wordsDocument.handout, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
 await writeFile(join(DATA, 'words.json'), wordsJson);
 await writeFile(join(DATA, 'visual-coverage.json'), `${JSON.stringify(coverage, null, 2)}\n`);
 
@@ -424,11 +432,13 @@ window.LISTENING_DATA = ${JSON.stringify({
     packs: lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, emoji: l.emoji, color: l.color, count: l.words.length })),
     focus: { pairs: focusPairs.length, notes: Object.keys(focusNotes).length },
     families: families.length,
+    contrastGroups: contrastGroups.length,
     handout: { matchedCore: Object.keys(handoutPages).length, coverageRatio: Object.keys(handoutPages).length / Math.max(1, words.length) }
   },
   core: compactCore,
   focus,
   families,
+  contrast,
   packs: lessons.map((lesson) => ({
     id: lesson.id,
     title: lesson.title,
@@ -463,5 +473,6 @@ console.log(`visual direct: ${directCount} (${(coverage.ratio * 100).toFixed(1)}
 console.log('focus: pairs', focusPairs.length, 'notes', Object.keys(focusNotes).length);
 console.log('handout matched', Object.keys(handoutPages).length);
 console.log('families', families.length);
+console.log('contrast groups', contrastGroups.length);
 console.log('categories:', byCategory);
 console.log('wrote words.json, visual-coverage.json, prototype/listening-vocab/data.js');

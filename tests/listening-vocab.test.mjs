@@ -278,6 +278,18 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
   assert.ok(question.options.some((option) => option.correct && family.members.some((member) => member.word === option.text)));
 });
 
+test('近义辨析：632 组，题目的正确答案属于核心词', () => {
+  assert.equal(wordsDoc.contrast.groups.length, 632);
+  const group = wordsDoc.contrast.groups.find((entry) => entry.coreCount >= 3 && entry.words.some((word) => word.example));
+  assert.ok(group);
+  const question = Q.makeContrastQuestion(group, Q.mulberry32(12));
+  assert.ok(question);
+  assert.equal(question.type, 'contrast');
+  assert.equal(question.options.filter((option) => option.correct).length, 1);
+  const target = group.words.find((word) => word.word === question.itemWord);
+  assert.ok(target && target.core, 'target should be a core word');
+});
+
 test('题集覆盖 7 种题型所需的数据', () => {
   const all = DATA.packs.flatMap((pack) => pack.words);
   assert.ok(all.some((word) => word.examples && word.examples[0]));

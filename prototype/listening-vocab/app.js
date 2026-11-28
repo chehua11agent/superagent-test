@@ -86,6 +86,13 @@
   const FAMILIES = Array.isArray(DATA.families) ? DATA.families : [];
   const FAMILY_BY_WORD = new Map();
   for (const family of FAMILIES) for (const member of family.members || []) FAMILY_BY_WORD.set(member.word.toLowerCase(), family);
+  const CONTRAST_GROUPS = DATA.contrast && Array.isArray(DATA.contrast.groups) ? DATA.contrast.groups : [];
+  const CONTRAST_BY_WORD = new Map();
+  for (const group of CONTRAST_GROUPS) for (const word of group.words || []) {
+    const key = String(word.word).toLowerCase();
+    if (!CONTRAST_BY_WORD.has(key)) CONTRAST_BY_WORD.set(key, []);
+    CONTRAST_BY_WORD.get(key).push(group);
+  }
 
   function loadState() {
     try {
@@ -185,7 +192,9 @@
     libraryFilter: 'all',
     libraryLimit: 80,
     settingsNote: '',
-    syncCode: ''
+    syncCode: '',
+    contrastQuery: '',
+    contrastLimit: 24
   };
 
   function todayKey() {
@@ -386,6 +395,102 @@
       </div>
       <button class="ghost-btn small" data-action="start-family" data-family="${esc(family.id)}">练这个词族</button>
     </div>`;
+  }
+
+  function contrastGroupsFor(item) {
+    return CONTRAST_BY_WORD.get(item.word.toLowerCase()) || [];
+  }
+
+  function contrastBlock(item, compact = false) {
+    const groups = contrastGroupsFor(item).slice(0, compact ? 1 : 2);
+    if (!groups.length) return '';
+    return `<div class="contrast-box ${compact ? 'contrast-compact' : ''}">
+      ${groups.map((group) => `<div class="contrast-item">
+        <div class="contrast-head"><span>近义对比</span><strong>${esc(group.description || group.words.slice(0, 4).map((word) => word.word).join(' / '))}</strong></div>
+        <div class="contrast-words">
+          ${group.words.slice(0, compact ? 5 : 7).map((word) => {
+            const core = INDEX.byId.get(word.word);
+            return `<button class="contrast-word ${word.word === item.word ? 'current' : ''}" data-action="${core ? 'open-detail' : 'play-word'}" data-id="${esc(core ? core.id : word.word)}" ${core ? '' : 'disabled'}>
+              <strong>${esc(word.word)}</strong><small>${esc(word.pos || '')}</small><span>${esc(word.definition || word.meaning || '')}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="contrast-actions"><button class="ghost-btn small" data-action="start-contrast" data-group="${esc(group.id)}">自测这组</button><button class="ghost-btn small" data-action="nav" data-screen="contrast">打开辨析库</button></div>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  function filteredContrastGroups() {
+    const query = ui.contrastQuery.trim().toLowerCase();
+    if (!query) return CONTRAST_GROUPS;
+    return CONTRAST_GROUPS.filter((group) => {
+      const text = [
+        group.description,
+        ...group.words.map((word) => `${word.word} ${word.definition} ${word.meaning}`)
+      ].join(' ').toLowerCase();
+      return text.includes(query);
+    });
+  }
+
+  function renderContrast() {
+    const groups = filteredContrastGroups();
+    const visible = groups.slice(0, ui.contrastLimit);
+    return `
+      <section class="section-head">
+        <div><span class="eyebrow small">CONTRAST LAB</span><h2>近义辨析库</h2></div>
+        <span class="muted">${CONTRAST_GROUPS.length} 组近义词 · 集中对比 + 自测</span>
+      </section>
+      <div class="library-toolbar">
+        <input id="contrast-search" class="search-input" type="search" placeholder="搜一个词 / 中文意思 / 用法区别…" value="${esc(ui.contrastQuery)}" autocomplete="off" />
+        <span class="library-count">${groups.length} 组</span>
+      </div>
+      <div id="contrast-list" class="contrast-list">
+        ${visible.map((group) => `<article class="contrast-card">
+          <div class="contrast-card-head"><div><span class="badge badge-muted">${group.coreCount} 个核心词</span><h3>${esc(group.description || group.words.slice(0, 4).map((word) => word.word).join(' / '))}</h3></div><button class="primary small" data-action="start-contrast" data-group="${esc(group.id)}">自测这组</button></div>
+          <div class="contrast-words">
+            ${group.words.map((word) => {
+              const core = INDEX.byId.get(word.word);
+              return `<button class="contrast-word" data-action="${core ? 'open-detail' : 'play-word'}" data-id="${esc(core ? core.id : word.word)}" ${core ? '' : 'disabled'}>
+                <strong>${esc(word.word)}</strong><small>${esc(word.pos || '')}</small><span>${esc(word.definition || word.meaning || '')}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </article>`).join('')}
+      </div>
+      ${visible.length < groups.length ? `<button class="ghost load-more" data-action="contrast-more">再显示 ${Math.min(24, groups.length - visible.length)} 组</button>` : ''}`;
+  }
+
+  function startContrastDrill(groupId) {
+    const group = CONTRAST_GROUPS.find((entry) => entry.id === groupId);
+    if (!group) return;
+    const questions = [];
+    for (let i = 0; i < 6; i += 1) {
+      const question = Q.makeContrastQuestion(group, rng);
+      if (!question) break;
+      const core = INDEX.byId.get(question.itemWord) || group.words.map((word) => INDEX.byId.get(word.word)).find(Boolean);
+      if (!core) break;
+      question.item = core;
+      questions.push(question);
+    }
+    if (!questions.length) {
+      toast('这组暂时没有可出的题。');
+      return;
+    }
+    session = {
+      mode: 'contrast',
+      packId: null,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+    queueAutoPlay();
   }
 
   function visualBadge(item) {
@@ -1016,10 +1121,10 @@
       <article class="question-card enter" data-qtype="${esc(question.type)}">
         <div class="q-head">
           <span class="q-type">${esc(question.title)}</span>
-          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         <p class="q-prompt">${esc(question.prompt)}</p>
-        ${question.type === 'match' ? '' : `
+        ${question.type === 'match' || question.type === 'contrast' ? '' : `
           <div class="audio-zone">
             <button class="audio-btn" data-action="play" aria-label="播放发音">
               <span class="audio-pulse"></span>
@@ -1070,6 +1175,7 @@
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
+        ${contrastBlock(item, true)}
         ${familyBlock(item, true)}
         ${focusBlock(item, true)}
         ${dnaBlock(item)}
@@ -1336,6 +1442,7 @@
         </div>
         ${mistakeCount(item) >= 2 ? `<div class="review-warning">这个词你已经错了 ${mistakeCount(item)} 次，重点看下面。</div>` : ''}
         ${visualTile(item)}
+        ${contrastBlock(item)}
         ${familyBlock(item)}
         ${focusBlock(item)}
         ${dnaBlock(item)}
@@ -1535,6 +1642,7 @@
     if (screen === 'home') html = renderHome();
     else if (screen === 'session') html = renderSession();
     else if (screen === 'sweep') html = renderSweep();
+    else if (screen === 'contrast') html = renderContrast();
     else if (screen === 'dashboard') html = renderDashboard();
     else if (screen === 'library') html = renderLibrary();
     else if (screen === 'settings') html = renderSettings();
@@ -1726,6 +1834,11 @@
     if (!action) return;
     if (action === 'nav') {
       navTo(element.dataset.screen || 'home');
+    } else if (action === 'start-contrast') {
+      startContrastDrill(element.dataset.group);
+    } else if (action === 'contrast-more') {
+      ui.contrastLimit += 24;
+      render();
     } else if (action === 'start-family') {
       startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
@@ -1842,6 +1955,16 @@
 
   document.addEventListener('input', (event) => {
     const target = event.target;
+    if (target.id === 'contrast-search') {
+      ui.contrastQuery = target.value;
+      ui.contrastLimit = 24;
+      const list = document.getElementById('contrast-list');
+      if (list) {
+        const groups = filteredContrastGroups().slice(0, ui.contrastLimit);
+        list.innerHTML = groups.map((group) => `<article class="contrast-card"><div class="contrast-card-head"><div><span class="badge badge-muted">${group.coreCount} 个核心词</span><h3>${esc(group.description || group.words.slice(0, 4).map((word) => word.word).join(' / '))}</h3></div><button class="primary small" data-action="start-contrast" data-group="${esc(group.id)}">自测这组</button></div><div class="contrast-words">${group.words.map((word) => { const core = INDEX.byId.get(word.word); return `<button class="contrast-word" data-action="${core ? 'open-detail' : 'play-word'}" data-id="${esc(core ? core.id : word.word)}" ${core ? '' : 'disabled'}><strong>${esc(word.word)}</strong><small>${esc(word.pos || '')}</small><span>${esc(word.definition || word.meaning || '')}</span></button>`; }).join('')}</div></article>`).join('');
+      }
+      return;
+    }
     if (target.id === 'library-search') {
       ui.libraryQuery = target.value;
       ui.libraryLimit = 80;
