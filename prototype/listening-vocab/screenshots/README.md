@@ -36,6 +36,7 @@
 | `after-match-1440.png` | 听音连线 |
 | `after-dashboard-1440.png` | 掌握度面板 / 15 天节奏 / 配图覆盖 |
 | `after-library-1440.png` | 2607 词库 |
+| `after-settings-sync-1440.png` | 设置页：导出/导入进度文件、生成/导入同步码 |
 | `after-home-390.png` | After 移动端首页 |
 | `after-session-390.png` | After 移动端题目 |
 

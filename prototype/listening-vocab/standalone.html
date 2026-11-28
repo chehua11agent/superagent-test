@@ -851,6 +851,24 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
   .sweep-band-row > em { display: none; }
 }
 
+.sync-panel { margin-top: 14px; }
+.sync-code-box { margin-top: 12px; display: grid; gap: 8px; }
+.sync-code-input {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.26);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  resize: vertical;
+  word-break: break-all;
+}
+.sync-code-input:focus { border-color: rgba(94, 234, 212, 0.45); }
+
 </style>
   </head>
   <body>
@@ -1598,7 +1616,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     libraryQuery: '',
     libraryFilter: 'all',
     libraryLimit: 80,
-    settingsNote: ''
+    settingsNote: '',
+    syncCode: ''
   };
 
   function todayKey() {
@@ -2574,6 +2593,125 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       </aside>`;
   }
 
+  function applyImportedState(raw) {
+    if (!raw || typeof raw !== 'object' || raw.version !== SRS.VERSION) throw new Error('版本不匹配');
+    if (!raw.words || typeof raw.words !== 'object') throw new Error('缺少词状态');
+    const base = SRS.createState();
+    state = {
+      ...base,
+      ...raw,
+      words: raw.words,
+      history: { ...base.history, ...(raw.history || {}) },
+      settings: { ...base.settings, ...(raw.settings || {}) },
+      sweep: raw.sweep || null
+    };
+    saveState();
+    session = null;
+    detailId = null;
+    ui.syncCode = '';
+    render();
+  }
+
+  function downloadProgress() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `cet4-listening-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('进度文件已导出。');
+  }
+
+  function importProgressFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        applyImportedState(JSON.parse(String(reader.result)));
+        toast('进度已导入。');
+      } catch (error) {
+        toast(`导入失败：${error.message}`);
+      }
+    };
+    reader.onerror = () => toast('读取文件失败。');
+    reader.readAsText(file);
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function base64ToBytes(text) {
+    const binary = atob(text);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  async function encodeState(value) {
+    const json = JSON.stringify(value);
+    if (typeof CompressionStream === 'function' && typeof Response === 'function') {
+      try {
+        const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+        const buffer = await new Response(stream).arrayBuffer();
+        return `v1g:${bytesToBase64(new Uint8Array(buffer))}`;
+      } catch (error) {
+        console.warn('压缩失败，回退到纯文本同步码', error);
+      }
+    }
+    return `v1:${bytesToBase64(new TextEncoder().encode(json))}`;
+  }
+
+  async function decodeState(code) {
+    const trimmed = String(code || '').trim();
+    if (trimmed.startsWith('v1g:')) {
+      if (typeof DecompressionStream !== 'function') throw new Error('当前浏览器不支持解压同步码');
+      const bytes = base64ToBytes(trimmed.slice(4));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return JSON.parse(await new Response(stream).text());
+    }
+    if (trimmed.startsWith('v1:')) {
+      return JSON.parse(new TextDecoder().decode(base64ToBytes(trimmed.slice(3))));
+    }
+    throw new Error('同步码格式不正确');
+  }
+
+  async function makeSyncCode() {
+    try {
+      ui.syncCode = await encodeState(state);
+      render();
+      try {
+        await navigator.clipboard.writeText(ui.syncCode);
+        toast('同步码已生成并复制；可发到另一台设备导入。');
+      } catch {
+        toast('同步码已生成；请手动复制文本框内容。');
+      }
+    } catch (error) {
+      toast(`生成失败：${error.message}`);
+    }
+  }
+
+  async function importSyncCode() {
+    const input = document.getElementById('sync-code-input');
+    const code = input ? input.value : '';
+    if (!code.trim()) {
+      toast('请先粘贴同步码。');
+      return;
+    }
+    try {
+      const raw = await decodeState(code);
+      applyImportedState(raw);
+      toast('同步码已导入。');
+    } catch (error) {
+      toast(`导入失败：${error.message}`);
+    }
+  }
+
   function renderSettings() {
     return `
       <section class="section-head">
@@ -2607,6 +2745,23 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
             <button class="ghost danger" data-action="reset">清空进度</button>
           </div>
           <p class="panel-note">清空只影响这台浏览器的 localStorage，不会动仓库数据。</p>
+        </div>
+      </div>
+      <div class="panel sync-panel">
+        <div class="panel-head"><h3>数据与同步</h3><span>本机 localStorage</span></div>
+        <p class="panel-note">同一台设备、同一个浏览器会自动保留进度；手机和电脑是两份独立数据。自动同步需要后端，当前先提供「导出/导入文件」和「同步码」两种手动搬运方式。</p>
+        <div class="field-row">
+          <button class="ghost" data-action="export-progress">导出进度文件</button>
+          <button class="ghost" data-action="import-progress">导入进度文件</button>
+          <input id="import-progress-file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <div class="sync-code-box">
+          <div class="field-row">
+            <button class="ghost" data-action="make-sync-code">生成同步码</button>
+            <button class="ghost" data-action="import-sync-code">导入同步码</button>
+            ${ui.syncCode ? `<span class="muted">${ui.syncCode.length} 字符</span>` : ''}
+          </div>
+          <textarea id="sync-code-input" class="sync-code-input" spellcheck="false" placeholder="生成后复制这段码；或在另一台设备粘贴后点「导入同步码」。">${esc(ui.syncCode)}</textarea>
         </div>
       </div>
       <div class="panel data-panel">
@@ -2882,6 +3037,15 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       markWord(element.dataset.id, false);
     } else if (action === 'test-voice') {
       speak('Listen carefully. The deadline is Friday.', { rate: state.settings.rate });
+    } else if (action === 'export-progress') {
+      downloadProgress();
+    } else if (action === 'import-progress') {
+      const input = document.getElementById('import-progress-file');
+      if (input) input.click();
+    } else if (action === 'make-sync-code') {
+      makeSyncCode();
+    } else if (action === 'import-sync-code') {
+      importSyncCode();
     } else if (action === 'toggle') {
       const key = element.dataset.setting;
       state.settings[key] = !state.settings[key];
@@ -2935,6 +3099,10 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     if (target.id === 'voice-select') {
       state.settings.voice = target.value;
       saveState();
+    }
+    if (target.id === 'import-progress-file' && target.files && target.files[0]) {
+      importProgressFile(target.files[0]);
+      target.value = '';
     }
   });
 

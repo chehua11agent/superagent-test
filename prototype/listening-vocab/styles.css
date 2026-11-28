@@ -840,3 +840,21 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
   .sweep-band-row { grid-template-columns: 56px 1fr 38px; }
   .sweep-band-row > em { display: none; }
 }
+
+.sync-panel { margin-top: 14px; }
+.sync-code-box { margin-top: 12px; display: grid; gap: 8px; }
+.sync-code-input {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.26);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  resize: vertical;
+  word-break: break-all;
+}
+.sync-code-input:focus { border-color: rgba(94, 234, 212, 0.45); }
