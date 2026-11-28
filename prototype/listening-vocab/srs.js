@@ -94,7 +94,8 @@
     if (!items.length) return null;
     const weights = items.map((item) => {
       const priority = typeof item.examPriority === 'number' ? Math.max(0.1, item.examPriority) : 1;
-      return weightFor(wordState(state, item.id), now) * priority;
+      const boost = typeof item.sampleBoost === 'number' ? Math.max(0.1, item.sampleBoost) : 1;
+      return weightFor(wordState(state, item.id), now) * priority * boost;
     });
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     let roll = rng() * total;

@@ -617,15 +617,18 @@
           <div class="mix-orbit" aria-hidden="true"><span></span><span></span><span></span><strong>15</strong></div>
           <div>
             <h3>听音选义 / 选词 / 拼写 / 排序 / 同义替换 / 连线 / 看义</h3>
-            <p>系统会从「未掌握 + 到期 + 错词」中抽题；答错后 5 分钟就回队列，答对按 1/3/7/14/30 天升档。</p>
+            <p>系统会综合「考试频率 × 掌握度 × 错词/混淆/多义」抽题；有混淆或多义时，今日训练会自动插一道相近词/词族题。答错 5 分钟回队列，答对按 1/3/7/14/30 天升档。</p>
           </div>
         </div>
         <div class="mix-actions">
           <button class="primary" data-action="start" data-mode="mix">开始</button>
           <button class="chip" data-action="start" data-mode="mix" data-high="1">只练高频</button>
-          <div class="type-chips">
-            ${['meaning', 'word', 'spelling', 'order', 'synonym', 'match', 'see'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', match: '连线', see: '看义' })[mode]}</button>`).join('')}
-          </div>
+          <details class="advanced">
+            <summary>专项训练</summary>
+            <div class="type-chips">
+              ${['meaning', 'word', 'spelling', 'order', 'synonym', 'match', 'see'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', match: '连线', see: '看义' })[mode]}</button>`).join('')}
+            </div>
+          </details>
         </div>
       </section>
 
@@ -903,9 +906,60 @@
     queueAutoPlay();
   }
 
+  function withSamplingBoost(items) {
+    const confusion = new Map();
+    const entries = Object.entries((state.diagnosis && state.diagnosis.confusions) || {});
+    for (const [pair, value] of entries) {
+      const [a, b] = pair.split('|');
+      confusion.set(a, (confusion.get(a) || 0) + value.count);
+      confusion.set(b, (confusion.get(b) || 0) + value.count);
+    }
+    return items.map((item) => {
+      const ws = SRS.wordState(state, item.id);
+      const mistakes = Array.isArray(ws.mistakes) ? ws.mistakes.length : 0;
+      const partial = ws.selfRating === 'fuzzy' ? 1 : 0;
+      const confused = confusion.get(item.id) || 0;
+      const boost = 1 + Math.min(1.5, confused * 0.25 + mistakes * 0.08 + partial * 0.2);
+      return { ...item, sampleBoost: boost };
+    });
+  }
+
+  function addAdaptiveMixQuestions(questions, mode) {
+    if (mode !== 'mix') return;
+    const diag = SRS.diagnose(ALL, state, Date.now());
+    const insert = (question) => {
+      if (!question || questions.length >= 18) return;
+      const at = Math.min(questions.length, 1 + Math.floor(rng() * 4));
+      questions.splice(at, 0, question);
+    };
+    if (diag.confusions.length) {
+      const { a, b } = diag.confusions[0];
+      const group = CONTRAST_GROUPS.find((entry) => {
+        const words = new Set((entry.words || []).map((word) => word.word));
+        return words.has(a.word) && words.has(b.word);
+      });
+      const question = group ? Q.makeContrastQuestion(group, rng) : Q.makeConfusionQuestion([a, b], rng);
+      if (question) {
+        question.item = INDEX.byId.get(question.itemWord) || a;
+        insert(question);
+      }
+    }
+    if (diag.partial.length) {
+      const family = FAMILY_BY_WORD.get(diag.partial[0].item.word.toLowerCase());
+      if (family) {
+        const question = Q.makeFamilyQuestion(family, rng);
+        if (question) {
+          question.item = INDEX.byId.get(question.itemWord || question.item.word) || diag.partial[0].item;
+          insert(question);
+        }
+      }
+    }
+  }
+
   function startSession(mode = 'mix', packId = null, options = {}) {
     let pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
     if (options.highOnly) pool = pool.filter((item) => item.examPriority >= 0.75);
+    pool = withSamplingBoost(pool);
     if (!pool.length) {
       toast('高频模式没有可用词，先关闭高频筛选。');
       return;
@@ -957,6 +1011,7 @@
       index += 1;
       questions.push(Q.makeMeaningQuestion(item, pool, rng));
     }
+    if (!packId) addAdaptiveMixQuestions(questions, mode);
     if (!questions.length) {
       toast('这个课包暂时没有可出的题。');
       return;
