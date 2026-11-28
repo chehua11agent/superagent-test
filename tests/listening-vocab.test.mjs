@@ -57,6 +57,13 @@ test('讲义索引：1987 个核心词有页码，覆盖约 76%', () => {
   assert.equal(wordsDoc.words.find((word) => word.id === 'aboard').handoutPage, 185);
 });
 
+test('考试频率权重：972 个高频词，所有词都有权重/标签', () => {
+  assert.equal(wordsDoc.meta.highCount, 972);
+  assert.equal(wordsDoc.words.filter((word) => typeof word.examPriority === 'number').length, 2607);
+  assert.equal(wordsDoc.words.filter((word) => word.priorityLabel === 'high').length, 972);
+  for (const word of wordsDoc.words) assert.ok(['high', 'mid', 'low'].includes(word.priorityLabel));
+});
+
 test('配图覆盖：直接可画 + 场景候选 = 40% 预算，且低于全库', () => {
   assert.equal(coverage.total, 2607);
   assert.ok(coverage.visualizable > 0);
