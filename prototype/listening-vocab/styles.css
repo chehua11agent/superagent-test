@@ -981,3 +981,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .option-pos { margin-left: auto; color: var(--violet); font-size: 9px; border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 1px 5px; }
 .option .option-mark { margin-left: 6px; }
 .pos-badge { display: inline-block; color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 0 5px; font-size: 10px; vertical-align: 1px; }
+
+.tag-high { color: var(--pink); border-color: rgba(251, 113, 133, 0.28); }
+
+.trick-label { display: inline-block; color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 5px; padding: 0 5px; margin-right: 7px; font-size: 9px; letter-spacing: 0.08em; }
+
+.coverage-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.coverage-stats div { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); }
+.coverage-stats strong { display: block; font-size: 22px; letter-spacing: -0.04em; }
+.coverage-stats span { color: var(--dim); font-size: 9px; }
+@media (max-width: 980px) { .coverage-stats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 660px) { .coverage-stats { grid-template-columns: repeat(2, 1fr); } }
