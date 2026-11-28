@@ -34,7 +34,8 @@
 | `after-feedback-1440.png` | 答错反馈 + 词 DNA |
 | `after-order-1440.png` | 句子排序 |
 | `after-match-1440.png` | 听音连线 |
-| `after-dashboard-1440.png` | 掌握度面板 / 15 天节奏 / 弱项诊断 / 配图覆盖 |
+| `after-dashboard-1440.png` | 掌握度面板 / 15 天节奏 / 学习材料覆盖 / 弱项诊断 / 配图覆盖 |
+| `after-dashboard-coverage-1440.png` | 学习材料覆盖：2607 词 / 1987 讲义页 / 632 辨析组 / 16 词族 / 18 记忆卡 / 566 可配图 |
 | `after-diagnosis-session-1440.png` | 易混词辨析：听发音，在 `aboard` / `abroad` 中选 |
 | `after-diagnosis-feedback-1440.png` | 诊断反馈：显示「你选的是 X」+ 多义/词根/搭配/例句 |
 | `after-detail-focus-1440.png` | 词库详情：错词警告 + 易混辨析/重点讲解 |
