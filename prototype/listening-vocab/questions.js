@@ -206,7 +206,9 @@
   function makeFamilyQuestion(family, rng) {
     if (!family || !Array.isArray(family.members) || family.members.length < 2) return null;
     const base = family.members.find((member) => member.word === family.base) || family.members[0];
-    const targets = family.members.filter((member) => member.word !== base.word && member.meaning);
+    const allTargets = family.members.filter((member) => member.word !== base.word && member.meaning);
+    const coreTargets = allTargets.filter((member) => member.core);
+    const targets = coreTargets.length ? coreTargets : allTargets;
     if (!targets.length) return null;
     const target = targets[Math.floor(rng() * targets.length)];
     const options = shuffle(family.members.map((member) => ({
@@ -220,6 +222,7 @@
       title: '词族 / 词形',
       prompt: `“${base.word}”的同族词里，表示「${target.meaning.split(/[；;]/)[0]}」的是？`,
       item: target,
+      itemWord: target.word,
       audio: base.word,
       options,
       explanation: `${family.title}：${family.note || ''}`

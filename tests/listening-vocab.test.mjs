@@ -277,12 +277,14 @@ test('题目：连线题 4 组，答案与释义各自打乱', () => {
 test('词族：16 组词族，词形题有 1 个正确答案', () => {
   assert.equal(wordsDoc.families.length, 16);
   assert.ok(wordsDoc.families.every((family) => family.members.length >= 2));
-  const family = wordsDoc.families.find((entry) => entry.id === 'able');
-  const question = Q.makeFamilyQuestion(family, Q.mulberry32(11));
-  assert.ok(question);
-  assert.equal(question.type, 'family');
-  assert.equal(question.options.filter((option) => option.correct).length, 1);
-  assert.ok(question.options.some((option) => option.correct && family.members.some((member) => member.word === option.text)));
+  for (const family of wordsDoc.families) {
+    const question = Q.makeFamilyQuestion(family, Q.mulberry32(11));
+    assert.ok(question, family.id);
+    assert.equal(question.type, 'family');
+    assert.equal(question.options.filter((option) => option.correct).length, 1);
+    const target = family.members.find((member) => member.word === question.itemWord);
+    assert.ok(target && target.core, `${family.id} target should be core`);
+  }
 });
 
 test('近义辨析：632 组，题目的正确答案属于核心词', () => {
