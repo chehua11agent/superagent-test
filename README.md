@@ -2,29 +2,17 @@
 
 dsh-superagent test repository.
 
-本仓库是《四级单词跑团》项目的资料与原型合集，按「文档 / 数据 / 原型」分类：
+本仓库聚焦大学英语四级（CET-4）考试相关的资料与工具，当前包含：
 
-| 分类 | 目录 | 说明 |
+| 分类 | 路径 | 说明 |
 | --- | --- | --- |
-| 文档 | [`docs/`](docs/README.md) | 总体设计、玩法设计、规则/内容/画面调研、词汇与知识库说明 |
-| 数据 | [`data/`](data/) | 150 个 DnD × CET-4 映射词、4530 个四级大纲词头、两本素材的录入清单 |
-| 可玩原型 | [`game/`](game/) | 《拾词者 · 雾港》第一章：12 幕、48 个 CET-4 词 |
+| 数据 | [`data/cet4-syllabus-kb.json`](data/cet4-syllabus-kb.json) | 4530 个四级大纲词头：释义、Unit、Part、书中页码 |
+| 数据 | [`data/cet4-materials/manifest.json`](data/cet4-materials/manifest.json) | 两本四级素材的页级 OCR 完整性清单（页数、字符数、SHA-256） |
+| 文档 | [`docs/content/cet4-syllabus-kb.md`](docs/content/cet4-syllabus-kb.md) | 四级大纲知识库的 OCR 方法、覆盖与限制 |
+| 文档 | [`docs/content/cet4-materials-ingest.md`](docs/content/cet4-materials-ingest.md) | 两本四级素材的录入核对与出题素材用法 |
 
-文档导航与分类见 [`docs/README.md`](docs/README.md)。核心入口：
+文档导航见 [`docs/README.md`](docs/README.md)。
 
-- 总体设计：[`docs/design/cet4-vocab-rpg.md`](docs/design/cet4-vocab-rpg.md)
-- 玩法设计：[双鉴定](docs/design/dual-check-design.md)、[剧情→词卡战斗](docs/design/story-card-combat-design.md)、[内容样本《闭馆通知》](docs/design/sample-closing-notice.md)
-- 调研：[跑团规则书](docs/research/trpg-rules-survey.md)、[5e 玩家手册盘点](docs/research/phb-story-dm-review.md)、[画面/引擎](docs/research/game-visual-solutions-survey.md)
-- 词汇与知识库：[机制词汇表](docs/content/cet4-dnd-mechanics-vocab.md)、[四级大纲知识库](docs/content/cet4-syllabus-kb.md)、[素材录入核对](docs/content/cet4-materials-ingest.md)
+## 归档说明
 
-## 可玩原型
-
-用英语玩的文字跑团《拾词者》第一章：12 幕、48 个 CET-4 词、1/3/7/16 天复习、词行动与章节 BOSS。
-
-```bash
-npm run serve    # http://127.0.0.1:4173/
-npm test         # SRS / 内容 / 通关集成测试
-npm run test:e2e # Playwright 端到端测试
-```
-
-详细说明、操作方式、已知边界与文件结构见 [`game/README.md`](game/README.md)。
+跑团（TRPG）相关的可玩原型（`game/`）、设计/调研文档、DnD × CET-4 词汇映射数据与配套的 npm 工具已于 2026-11-28 从主线移出，完整内容保存在 [`archive/trpg`](https://github.com/chehua11agent/superagent-test/tree/archive/trpg) 分支，也可在 Git 历史中追溯。
