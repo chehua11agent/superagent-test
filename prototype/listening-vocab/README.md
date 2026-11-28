@@ -70,6 +70,14 @@ http://127.0.0.1:8080/prototype/listening-vocab/?demo=1
 - 反馈卡、词库详情页会显示「易混辨析 / 重点讲解」；同一个词错 2 次以上，详情页顶部显示「你已经错了 N 次，重点看这里」。
 - 覆盖仍是第一批，不是 2607 词全量精讲；后续按错误频次继续补。
 
+## 词族 / 词形
+
+- `data/cet4-listening/families.json` 收录 16 组词族（assist、economy、compete、employ、vary、consider、respect、sense、able、create、organize、communicate、invent、nation、direct、wide），共 62 个词，含核心词和少量基础/派生词。
+- 词库新增「词族」筛选；详情页显示同族词、词性、词义，可点同族词跳转。
+- 「练这个词族」生成 6 题词族/词形题：给一个基础词，在同族词里选“表示某个意思”的那个。
+- 反馈卡也显示词族块，帮助建立“一个词根/词族”的集中记忆。
+- 这是第一批 16 组，不是全部 CET-4 词族；后续可按讲义星号派生词继续补。
+
 ## 数据记录与同步
 
 - 进度默认存在当前浏览器的 `localStorage`：同一台设备同一个浏览器会自动保留；手机和电脑是两份独立数据。

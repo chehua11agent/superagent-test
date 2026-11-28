@@ -169,6 +169,28 @@
     };
   }
 
+  function makeFamilyQuestion(family, rng) {
+    if (!family || !Array.isArray(family.members) || family.members.length < 2) return null;
+    const base = family.members.find((member) => member.word === family.base) || family.members[0];
+    const targets = family.members.filter((member) => member.word !== base.word && member.meaning);
+    if (!targets.length) return null;
+    const target = targets[Math.floor(rng() * targets.length)];
+    const options = shuffle(family.members.map((member) => ({
+      text: member.word,
+      correct: member.word === target.word,
+      itemId: member.word
+    })), rng);
+    return {
+      type: 'family',
+      title: '词族 / 词形',
+      prompt: `“${base.word}”的同族词里，表示「${target.meaning.split(/[；;]/)[0]}」的是？`,
+      item: target,
+      audio: base.word,
+      options,
+      explanation: `${family.title}：${family.note || ''}`
+    };
+  }
+
   function makeMatchQuestion(items, rng) {
     if (items.length < 4) return null;
     const picked = shuffle(items, rng).slice(0, 4);
@@ -233,6 +255,7 @@
     makeSynonymQuestion,
     makeMatchQuestion,
     makeConfusionQuestion,
+    makeFamilyQuestion,
     makeSeeQuestion,
     buildQuestion
   };

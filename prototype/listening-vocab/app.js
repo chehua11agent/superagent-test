@@ -36,6 +36,7 @@
       band: entry.b,
       theme: entry.t,
       handoutPage: entry.hp || null,
+      familyId: entry.fam || null,
       visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
       visualTier: entry.tier,
       root: null,
@@ -82,6 +83,9 @@
   const FOCUS = DATA.focus || { pairs: [], notes: {} };
   const FOCUS_PAIRS = Array.isArray(FOCUS.pairs) ? FOCUS.pairs : [];
   const FOCUS_NOTES = FOCUS.notes && typeof FOCUS.notes === 'object' ? FOCUS.notes : {};
+  const FAMILIES = Array.isArray(DATA.families) ? DATA.families : [];
+  const FAMILY_BY_WORD = new Map();
+  for (const family of FAMILIES) for (const member of family.members || []) FAMILY_BY_WORD.set(member.word.toLowerCase(), family);
 
   function loadState() {
     try {
@@ -360,6 +364,28 @@
   function mistakeCount(item) {
     const ws = SRS.wordState(state, item.id);
     return Array.isArray(ws.mistakes) ? ws.mistakes.length : 0;
+  }
+
+  function familyFor(item) {
+    return FAMILY_BY_WORD.get(item.word.toLowerCase()) || null;
+  }
+
+  function familyBlock(item, compact = false) {
+    const family = familyFor(item);
+    if (!family) return '';
+    return `<div class="family-box ${compact ? 'family-compact' : ''}">
+      <div class="family-head"><span>词族 / 词形</span><strong>${esc(family.title)}</strong></div>
+      <p class="family-note">${esc(family.note || '')}</p>
+      <div class="family-members">
+        ${family.members.map((member) => {
+          const core = INDEX.byId.get(member.word);
+          return `<button class="family-member ${member.word === item.word ? 'current' : ''}" data-action="${core ? 'open-detail' : 'play-word'}" data-id="${esc(core ? core.id : member.word)}" ${core ? '' : 'disabled'}>
+            <strong>${esc(member.word)}</strong><small>${esc(member.pos || '')}</small><span>${esc(member.meaning)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <button class="ghost-btn small" data-action="start-family" data-family="${esc(family.id)}">练这个词族</button>
+    </div>`;
   }
 
   function visualBadge(item) {
@@ -733,6 +759,39 @@
     queueAutoPlay();
   }
 
+  function startFamilyDrill(familyId) {
+    const family = FAMILIES.find((entry) => entry.id === familyId);
+    if (!family) return;
+    const questions = [];
+    for (let i = 0; i < 6; i += 1) {
+      const question = Q.makeFamilyQuestion(family, rng);
+      if (!question) break;
+      const core = INDEX.byId.get(question.item.word) || INDEX.byId.get(family.base) || INDEX.byId.get(family.members[0].word);
+      if (!core) break;
+      question.item = core;
+      questions.push(question);
+    }
+    if (!questions.length) {
+      toast('这个词族暂时没有可出的题。');
+      return;
+    }
+    session = {
+      mode: 'family',
+      packId: null,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
   function startSession(mode = 'mix', packId = null) {
     const pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
     const isMatch = mode === 'match';
@@ -957,7 +1016,7 @@
       <article class="question-card enter" data-qtype="${esc(question.type)}">
         <div class="q-head">
           <span class="q-type">${esc(question.title)}</span>
-          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         <p class="q-prompt">${esc(question.prompt)}</p>
         ${question.type === 'match' ? '' : `
@@ -1011,6 +1070,7 @@
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
+        ${familyBlock(item, true)}
         ${focusBlock(item, true)}
         ${dnaBlock(item)}
         <div class="feedback-actions">
@@ -1201,6 +1261,7 @@
       if (ui.libraryFilter === 'seed' && !item.seed) return false;
       if (ui.libraryFilter === 'focus' && !item.seed && !focusFor(item).note && !focusFor(item).pairs.length) return false;
       if (ui.libraryFilter === 'handout' && !item.handoutPage) return false;
+      if (ui.libraryFilter === 'family' && !familyFor(item)) return false;
       if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
       if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
       if (ui.libraryFilter === 'unseen' && ws.seen) return false;
@@ -1213,7 +1274,8 @@
         ...(item.collocations || []),
         ...(item.synonyms || []),
         ...(item.examples || []).map((example) => `${example.en} ${example.zh}`),
-        focusSearchText(item)
+        focusSearchText(item),
+        familyFor(item) ? `${familyFor(item).title} ${familyFor(item).note} ${familyFor(item).members.map((m) => `${m.word} ${m.pos} ${m.meaning}`).join(' ')}` : ''
       ].filter(Boolean).join(' ').toLowerCase().includes(query);
     });
   }
@@ -1227,7 +1289,7 @@
       <div class="library-toolbar">
         <input id="library-search" class="search-input" type="search" placeholder="搜单词 / 释义 / 搭配 / 辨析…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
         <div class="filter-chips">
-          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['family', '词族'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
         </div>
       </div>
       <div id="library-list">${renderLibraryListHtml()}</div>`;
@@ -1274,6 +1336,7 @@
         </div>
         ${mistakeCount(item) >= 2 ? `<div class="review-warning">这个词你已经错了 ${mistakeCount(item)} 次，重点看下面。</div>` : ''}
         ${visualTile(item)}
+        ${familyBlock(item)}
         ${focusBlock(item)}
         ${dnaBlock(item)}
         <div class="drawer-meta">
@@ -1663,6 +1726,8 @@
     if (!action) return;
     if (action === 'nav') {
       navTo(element.dataset.screen || 'home');
+    } else if (action === 'start-family') {
+      startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
       startDiagnosis();
     } else if (action === 'sweep-start') {
