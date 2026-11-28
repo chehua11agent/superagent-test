@@ -988,6 +988,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
   .contrast-card-head { flex-direction: column; }
 }
 
+.option-pos { margin-left: auto; color: var(--violet); font-size: 9px; border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 1px 5px; }
+.option .option-mark { margin-left: 6px; }
+.pos-badge { display: inline-block; color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 0 5px; font-size: 10px; vertical-align: 1px; }
+
 </style>
   </head>
   <body>
@@ -1457,13 +1461,13 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     return normalizeAnswer(value) === normalizeAnswer(answer);
   }
 
-  function uniqueOptions(correct, candidates, pickText, count, rng, pickId) {
+  function uniqueOptions(correct, candidates, pickText, count, rng, pickId, pickPos) {
     const options = [{ text: correct, correct: true }];
     const seen = new Set([correct]);
     for (const candidate of shuffle(candidates, rng)) {
       const text = pickText(candidate);
       if (!text || seen.has(text)) continue;
-      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined });
+      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined, pos: pickPos ? pickPos(candidate) : '' });
       seen.add(text);
       if (options.length >= count) break;
     }
@@ -1484,7 +1488,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       prompt: '听发音，选出最贴近的中文意思',
       item,
       audio: item.word,
-      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
+      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -1497,7 +1501,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       prompt: '听发音，选出你听到的单词',
       item,
       audio: item.word,
-      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -1611,7 +1615,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     const options = shuffle(group.words.map((word) => ({
       text: word.word,
       correct: word.word === target.word,
-      itemId: word.word
+      itemId: word.word,
+      pos: word.pos || ''
     })), rng);
     return {
       type: 'contrast',
@@ -1632,7 +1637,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     const options = shuffle(family.members.map((member) => ({
       text: member.word,
       correct: member.word === target.word,
-      itemId: member.word
+      itemId: member.word,
+      pos: member.pos || ''
     })), rng);
     return {
       type: 'family',
@@ -1653,6 +1659,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       word: item.word,
       meaning: item.meaning,
       phonetic: item.phonetic,
+      pos: item.pos,
       item
     }));
     return {
@@ -2487,7 +2494,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
             <span class="q-mode">凭第一反应</span>
           </div>
           <div class="sweep-word">${esc(item.word)}</div>
-          <div class="sweep-phonetic">${esc(item.phonetic || '')}</div>
+          <div class="sweep-phonetic">${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</div>
           <p class="sweep-prompt">你认识这个词吗？</p>
           <div class="sweep-actions">
             <button class="sweep-btn known" data-action="sweep-rate" data-value="known"><strong>认识</strong><small>1</small></button>
@@ -2778,7 +2785,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
         <div class="see-wrap">
           ${visualTile(item)}
           <div class="see-word">${esc(item.word)}<span>${esc(item.phonetic)}</span></div>
-          <div class="see-meaning">${esc(item.meaning)}</div>
+          <div class="see-meaning">${item.pos ? `<span class="pos-badge">${esc(item.pos)}</span> ` : ''}${esc(item.meaning)}</div>
         </div>
         ${dnaBlock(item)}
         ${answered ? renderFeedback(question, current.lastCorrect, current.selfRating, current.chosenText) : `
@@ -2872,6 +2879,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     return `<button class="${classes.join(' ')}" data-action="choose" data-index="${index}" ${answered ? 'disabled' : ''}>
       <span class="option-key">${index + 1}</span>
       <span class="option-text">${esc(option.text)}</span>
+      ${option.pos ? `<small class="option-pos">${esc(option.pos)}</small>` : ''}
       ${answered && option.correct ? '<span class="option-mark">✓</span>' : ''}
     </button>`;
   }
@@ -2891,7 +2899,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
         <div class="feedback-head">
           <span class="feedback-icon">${correct ? '✓' : '×'}</span>
           <div><strong>${label}</strong><small>${sub}${selfRating ? ` · 自评：${selfRating === 'known' ? '认识' : selfRating === 'fuzzy' ? '模糊' : '不认识'}` : ''}</small></div>
-          <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${esc(item.meaning)}</em></div>
+          <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</em></div>
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
@@ -2919,7 +2927,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
             <button class="match-word ${match.solved.has(pair.id) ? 'solved' : ''} ${match.selectedWord === pair.id ? 'selected' : ''}" data-action="pair-word" data-pair="${esc(pair.id)}" ${match.solved.has(pair.id) ? 'disabled' : ''}>
               <span class="mini-play">▶</span>
               <strong>${esc(pair.word)}</strong>
-              <small>${esc(pair.phonetic || '')}</small>
+              <small>${esc(pair.phonetic || '')}${pair.pos ? ` · ${esc(pair.pos)}` : ''}</small>
             </button>`).join('')}
         </div>
         <div class="match-col">
@@ -2957,7 +2965,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <div class="summary-weak">
             <h3>本组错词</h3>
             <div class="weak-list">
-              ${weak.slice(0, 8).map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>▶</em></button>`).join('')}
+              ${weak.slice(0, 8).map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>▶</em></button>`).join('')}
             </div>
           </div>` : ''}
         <div class="summary-stats">
@@ -3028,7 +3036,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       ${focusList.length ? `<section class="panel focus-panel">
         <div class="panel-head"><h3>重点讲解</h3><span>按你的错误次数排</span></div>
         <div class="focus-list">
-          ${focusList.map((item) => `<button class="focus-word" data-action="open-detail" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>错 ${mistakeCount(item)} 次</em></button>`).join('')}
+          ${focusList.map((item) => `<button class="focus-word" data-action="open-detail" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>错 ${mistakeCount(item)} 次</em></button>`).join('')}
         </div>
       </section>` : ''}
 
@@ -3066,7 +3074,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
         </div>
         <div class="panel">
           <div class="panel-head"><h3>薄弱词</h3><span>点词可听</span></div>
-          ${weak.length ? `<div class="weak-list">${weak.map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>${pct(SRS.masteryScore(SRS.wordState(state, item.id)))}</em></button>`).join('')}</div>` : '<p class="panel-note">还没有薄弱词。开始一组混合训练吧。</p>'}
+          ${weak.length ? `<div class="weak-list">${weak.map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>${pct(SRS.masteryScore(SRS.wordState(state, item.id)))}</em></button>`).join('')}</div>` : '<p class="panel-note">还没有薄弱词。开始一组混合训练吧。</p>'}
         </div>
       </section>
 
@@ -3131,7 +3139,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           const ws = SRS.wordState(state, item.id);
           const mastery = SRS.masteryScore(ws);
           return `<button class="word-row" data-action="detail" data-id="${esc(item.id)}">
-            <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}</small></span>
+            <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</small></span>
             <span class="word-meaning">${esc(item.meaning)}</span>
             <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${item.handoutPage ? `<em class="tag tag-handout">讲义 p.${item.handoutPage}</em>` : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
             <span class="word-play" data-action="play-word" data-id="${esc(item.id)}" role="button" aria-label="播放 ${esc(item.word)}">▶</span>
@@ -3153,7 +3161,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <span class="badge badge-muted">Band ${item.band}</span>
         </div>
         <h2 class="drawer-word">${esc(item.word)}<span>${esc(item.phonetic || '')}</span></h2>
-        <p class="drawer-meaning">${esc(item.meaning)}</p>
+        <p class="drawer-meaning">${item.pos ? `<span class="pos-badge">${esc(item.pos)}</span> ` : ''}${esc(item.meaning)}</p>
         <div class="drawer-actions">
           <button class="primary" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
           ${exampleAudioButton(item)}

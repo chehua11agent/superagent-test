@@ -767,7 +767,7 @@
             <span class="q-mode">凭第一反应</span>
           </div>
           <div class="sweep-word">${esc(item.word)}</div>
-          <div class="sweep-phonetic">${esc(item.phonetic || '')}</div>
+          <div class="sweep-phonetic">${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</div>
           <p class="sweep-prompt">你认识这个词吗？</p>
           <div class="sweep-actions">
             <button class="sweep-btn known" data-action="sweep-rate" data-value="known"><strong>认识</strong><small>1</small></button>
@@ -1058,7 +1058,7 @@
         <div class="see-wrap">
           ${visualTile(item)}
           <div class="see-word">${esc(item.word)}<span>${esc(item.phonetic)}</span></div>
-          <div class="see-meaning">${esc(item.meaning)}</div>
+          <div class="see-meaning">${item.pos ? `<span class="pos-badge">${esc(item.pos)}</span> ` : ''}${esc(item.meaning)}</div>
         </div>
         ${dnaBlock(item)}
         ${answered ? renderFeedback(question, current.lastCorrect, current.selfRating, current.chosenText) : `
@@ -1152,6 +1152,7 @@
     return `<button class="${classes.join(' ')}" data-action="choose" data-index="${index}" ${answered ? 'disabled' : ''}>
       <span class="option-key">${index + 1}</span>
       <span class="option-text">${esc(option.text)}</span>
+      ${option.pos ? `<small class="option-pos">${esc(option.pos)}</small>` : ''}
       ${answered && option.correct ? '<span class="option-mark">✓</span>' : ''}
     </button>`;
   }
@@ -1171,7 +1172,7 @@
         <div class="feedback-head">
           <span class="feedback-icon">${correct ? '✓' : '×'}</span>
           <div><strong>${label}</strong><small>${sub}${selfRating ? ` · 自评：${selfRating === 'known' ? '认识' : selfRating === 'fuzzy' ? '模糊' : '不认识'}` : ''}</small></div>
-          <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${esc(item.meaning)}</em></div>
+          <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</em></div>
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
@@ -1199,7 +1200,7 @@
             <button class="match-word ${match.solved.has(pair.id) ? 'solved' : ''} ${match.selectedWord === pair.id ? 'selected' : ''}" data-action="pair-word" data-pair="${esc(pair.id)}" ${match.solved.has(pair.id) ? 'disabled' : ''}>
               <span class="mini-play">▶</span>
               <strong>${esc(pair.word)}</strong>
-              <small>${esc(pair.phonetic || '')}</small>
+              <small>${esc(pair.phonetic || '')}${pair.pos ? ` · ${esc(pair.pos)}` : ''}</small>
             </button>`).join('')}
         </div>
         <div class="match-col">
@@ -1237,7 +1238,7 @@
           <div class="summary-weak">
             <h3>本组错词</h3>
             <div class="weak-list">
-              ${weak.slice(0, 8).map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>▶</em></button>`).join('')}
+              ${weak.slice(0, 8).map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>▶</em></button>`).join('')}
             </div>
           </div>` : ''}
         <div class="summary-stats">
@@ -1308,7 +1309,7 @@
       ${focusList.length ? `<section class="panel focus-panel">
         <div class="panel-head"><h3>重点讲解</h3><span>按你的错误次数排</span></div>
         <div class="focus-list">
-          ${focusList.map((item) => `<button class="focus-word" data-action="open-detail" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>错 ${mistakeCount(item)} 次</em></button>`).join('')}
+          ${focusList.map((item) => `<button class="focus-word" data-action="open-detail" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>错 ${mistakeCount(item)} 次</em></button>`).join('')}
         </div>
       </section>` : ''}
 
@@ -1346,7 +1347,7 @@
         </div>
         <div class="panel">
           <div class="panel-head"><h3>薄弱词</h3><span>点词可听</span></div>
-          ${weak.length ? `<div class="weak-list">${weak.map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${esc(item.meaning)}</span><em>${pct(SRS.masteryScore(SRS.wordState(state, item.id)))}</em></button>`).join('')}</div>` : '<p class="panel-note">还没有薄弱词。开始一组混合训练吧。</p>'}
+          ${weak.length ? `<div class="weak-list">${weak.map((item) => `<button class="weak-item" data-action="play-word" data-id="${esc(item.id)}"><strong>${esc(item.word)}</strong><span>${item.pos ? `${esc(item.pos)} ` : ''}${esc(item.meaning)}</span><em>${pct(SRS.masteryScore(SRS.wordState(state, item.id)))}</em></button>`).join('')}</div>` : '<p class="panel-note">还没有薄弱词。开始一组混合训练吧。</p>'}
         </div>
       </section>
 
@@ -1411,7 +1412,7 @@
           const ws = SRS.wordState(state, item.id);
           const mastery = SRS.masteryScore(ws);
           return `<button class="word-row" data-action="detail" data-id="${esc(item.id)}">
-            <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}</small></span>
+            <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</small></span>
             <span class="word-meaning">${esc(item.meaning)}</span>
             <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${item.handoutPage ? `<em class="tag tag-handout">讲义 p.${item.handoutPage}</em>` : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
             <span class="word-play" data-action="play-word" data-id="${esc(item.id)}" role="button" aria-label="播放 ${esc(item.word)}">▶</span>
@@ -1433,7 +1434,7 @@
           <span class="badge badge-muted">Band ${item.band}</span>
         </div>
         <h2 class="drawer-word">${esc(item.word)}<span>${esc(item.phonetic || '')}</span></h2>
-        <p class="drawer-meaning">${esc(item.meaning)}</p>
+        <p class="drawer-meaning">${item.pos ? `<span class="pos-badge">${esc(item.pos)}</span> ` : ''}${esc(item.meaning)}</p>
         <div class="drawer-actions">
           <button class="primary" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
           ${exampleAudioButton(item)}

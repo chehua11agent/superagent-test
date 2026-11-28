@@ -977,3 +977,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
   .contrast-compact .contrast-words { grid-template-columns: 1fr 1fr; }
   .contrast-card-head { flex-direction: column; }
 }
+
+.option-pos { margin-left: auto; color: var(--violet); font-size: 9px; border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 1px 5px; }
+.option .option-mark { margin-left: 6px; }
+.pos-badge { display: inline-block; color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 5px; padding: 0 5px; font-size: 10px; vertical-align: 1px; }

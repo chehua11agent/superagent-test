@@ -36,13 +36,13 @@
     return normalizeAnswer(value) === normalizeAnswer(answer);
   }
 
-  function uniqueOptions(correct, candidates, pickText, count, rng, pickId) {
+  function uniqueOptions(correct, candidates, pickText, count, rng, pickId, pickPos) {
     const options = [{ text: correct, correct: true }];
     const seen = new Set([correct]);
     for (const candidate of shuffle(candidates, rng)) {
       const text = pickText(candidate);
       if (!text || seen.has(text)) continue;
-      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined });
+      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined, pos: pickPos ? pickPos(candidate) : '' });
       seen.add(text);
       if (options.length >= count) break;
     }
@@ -63,7 +63,7 @@
       prompt: '听发音，选出最贴近的中文意思',
       item,
       audio: item.word,
-      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
+      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -76,7 +76,7 @@
       prompt: '听发音，选出你听到的单词',
       item,
       audio: item.word,
-      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -190,7 +190,8 @@
     const options = shuffle(group.words.map((word) => ({
       text: word.word,
       correct: word.word === target.word,
-      itemId: word.word
+      itemId: word.word,
+      pos: word.pos || ''
     })), rng);
     return {
       type: 'contrast',
@@ -211,7 +212,8 @@
     const options = shuffle(family.members.map((member) => ({
       text: member.word,
       correct: member.word === target.word,
-      itemId: member.word
+      itemId: member.word,
+      pos: member.pos || ''
     })), rng);
     return {
       type: 'family',
@@ -232,6 +234,7 @@
       word: item.word,
       meaning: item.meaning,
       phonetic: item.phonetic,
+      pos: item.pos,
       item
     }));
     return {
