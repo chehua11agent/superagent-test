@@ -869,6 +869,31 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 }
 .sync-code-input:focus { border-color: rgba(94, 234, 212, 0.45); }
 
+.diagnosis-panel { margin-top: 14px; }
+.diagnosis-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.diag-card { padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); border-top: 2px solid var(--tone, var(--cyan)); }
+.diag-card span { color: var(--muted); font-size: 10px; letter-spacing: 0.1em; }
+.diag-card strong { display: block; font-size: 28px; letter-spacing: -0.04em; line-height: 1.2; margin: 5px 0; }
+.diag-card p { color: var(--dim); font-size: 10px; line-height: 1.5; min-height: 30px; }
+.diag-confusion { --tone: var(--pink); }
+.diag-partial { --tone: var(--amber); }
+.diag-spelling { --tone: var(--violet); }
+.diag-listening { --tone: var(--cyan); }
+.diagnosis-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.diagnosis-foot span { color: var(--dim); font-size: 10px; max-width: 720px; line-height: 1.6; }
+.feedback-choice { margin-top: 10px; color: var(--pink); font-size: 11px; }
+.feedback-visual { margin-top: 12px; }
+.feedback-visual .visual-tile { display: inline-grid; grid-row: auto; min-height: 96px; min-width: 180px; padding: 12px 26px; }
+.feedback-visual .visual-emoji { font-size: 38px; }
+
+@media (max-width: 980px) {
+  .diagnosis-grid { grid-template-columns: repeat(2, 1fr); }
+  .diagnosis-foot { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 660px) {
+  .diagnosis-grid { grid-template-columns: 1fr; }
+}
+
 </style>
   </head>
   <body>
@@ -965,6 +990,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       createdAt: now,
       day: 1,
       sweep: null,
+      diagnosis: { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } },
       words: {},
       history: {
         total: 0,
@@ -1077,6 +1103,10 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     ws.seen += 1;
     ws.lastSeen = now;
     ws.lastResult = Boolean(correct);
+    if (!Array.isArray(ws.mistakes)) ws.mistakes = [];
+    if (!state.diagnosis) state.diagnosis = { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } };
+    if (!state.diagnosis.confusions) state.diagnosis.confusions = {};
+    if (!state.diagnosis.errors) state.diagnosis.errors = { confusion: 0, partial: 0, spelling: 0, listening: 0 };
 
     if (correct) {
       ws.correct += 1;
@@ -1088,6 +1118,20 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       ws.streak = 0;
       ws.box = Math.max(0, ws.box - 1);
       ws.due = now + WRONG_RETRY_MS;
+      const chosenId = options.chosenId && options.chosenId !== id ? options.chosenId : null;
+      ws.mistakes.push({ type, chosen: chosenId, at: now });
+      if (ws.mistakes.length > 30) ws.mistakes.shift();
+      if (type === 'spelling') state.diagnosis.errors.spelling += 1;
+      else state.diagnosis.errors.listening += 1;
+      if (options.selfRating === 'fuzzy' || options.partial) state.diagnosis.errors.partial += 1;
+      if (chosenId) {
+        const pair = [id, chosenId].sort().join('|');
+        const entry = state.diagnosis.confusions[pair] || { count: 0, lastAt: now };
+        entry.count += 1;
+        entry.lastAt = now;
+        state.diagnosis.confusions[pair] = entry;
+        state.diagnosis.errors.confusion += 1;
+      }
     }
 
     if (options.selfRating) ws.selfRating = options.selfRating;
@@ -1179,6 +1223,52 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     };
   }
 
+  function diagnose(items, state, now = Date.now()) {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    if (!state.diagnosis) state.diagnosis = { confusions: {}, errors: { confusion: 0, partial: 0, spelling: 0, listening: 0 } };
+    const confusions = Object.entries(state.diagnosis.confusions || {})
+      .map(([pair, value]) => {
+        const [a, b] = pair.split('|');
+        return { a: byId.get(a), b: byId.get(b), count: value.count, lastAt: value.lastAt };
+      })
+      .filter((entry) => entry.a && entry.b)
+      .sort((x, y) => y.count - x.count);
+
+    const partial = [];
+    const spelling = [];
+    const listening = [];
+    for (const item of items) {
+      const ws = wordState(state, item.id);
+      if (!ws.seen) continue;
+      const mistakes = Array.isArray(ws.mistakes) ? ws.mistakes : [];
+      const hasSpelling = mistakes.some((mistake) => mistake.type === 'spelling');
+      const hasListening = mistakes.some((mistake) => ['meaning', 'word', 'order', 'synonym', 'match', 'confusion'].includes(mistake.type));
+      const senses = String(item.meaning || '').split(/[；;]/).filter(Boolean);
+      if (ws.selfRating === 'fuzzy' || (senses.length > 1 && ws.wrong > 0)) partial.push({ item, score: masteryScore(ws), senses });
+      if (hasSpelling) spelling.push({ item, score: masteryScore(ws), count: mistakes.filter((mistake) => mistake.type === 'spelling').length });
+      if (hasListening) listening.push({ item, score: masteryScore(ws), count: mistakes.filter((mistake) => ['meaning', 'word', 'order', 'synonym', 'match', 'confusion'].includes(mistake.type)).length });
+    }
+    const byScore = (x, y) => x.score - y.score;
+    partial.sort(byScore);
+    spelling.sort((x, y) => y.count - x.count || x.score - y.score);
+    listening.sort((x, y) => y.count - x.count || x.score - y.score);
+
+    const suggestions = [];
+    for (const conf of confusions.slice(0, 3)) suggestions.push({ kind: 'confusion', ids: [conf.a.id, conf.b.id], label: `${conf.a.word} ↔ ${conf.b.word}`, count: conf.count });
+    for (const entry of partial.slice(0, 3)) suggestions.push({ kind: 'partial', ids: [entry.item.id], label: entry.item.word, count: entry.senses.length });
+    for (const entry of spelling.slice(0, 3)) suggestions.push({ kind: 'spelling', ids: [entry.item.id], label: entry.item.word, count: entry.count });
+    for (const entry of listening.slice(0, 3)) suggestions.push({ kind: 'listening', ids: [entry.item.id], label: entry.item.word, count: entry.count });
+
+    return {
+      confusions: confusions.slice(0, 8).map((entry) => ({ a: entry.a, b: entry.b, count: entry.count, lastAt: entry.lastAt })),
+      partial: partial.slice(0, 8),
+      spelling: spelling.slice(0, 8),
+      listening: listening.slice(0, 8),
+      errors: state.diagnosis.errors,
+      suggestions
+    };
+  }
+
   function masteryStats(items, state, now = Date.now()) {
     let scoreSum = 0;
     let seen = 0;
@@ -1221,6 +1311,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     masteryScore,
     seedFromSweep,
     estimateVocabulary,
+    diagnose,
     isMastered,
     isDue,
     weightFor,
@@ -1271,13 +1362,13 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     return normalizeAnswer(value) === normalizeAnswer(answer);
   }
 
-  function uniqueOptions(correct, candidates, pickText, count, rng) {
+  function uniqueOptions(correct, candidates, pickText, count, rng, pickId) {
     const options = [{ text: correct, correct: true }];
     const seen = new Set([correct]);
     for (const candidate of shuffle(candidates, rng)) {
       const text = pickText(candidate);
       if (!text || seen.has(text)) continue;
-      options.push({ text, correct: false });
+      options.push({ text, correct: false, itemId: pickId ? pickId(candidate) : undefined });
       seen.add(text);
       if (options.length >= count) break;
     }
@@ -1298,7 +1389,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       prompt: '听发音，选出最贴近的中文意思',
       item,
       audio: item.word,
-      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng),
+      options: uniqueOptions(item.meaning, candidates, (candidate) => candidate.meaning, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -1311,7 +1402,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       prompt: '听发音，选出你听到的单词',
       item,
       audio: item.word,
-      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng),
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id).map((option) => option.correct ? { ...option, itemId: item.id } : option),
       explanation: `${item.word} ${item.phonetic || ''} — ${item.meaning}`
     };
   }
@@ -1389,6 +1480,21 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     };
   }
 
+  function makeConfusionQuestion(items, rng) {
+    if (!items || items.length < 2) return null;
+    const target = items[Math.floor(rng() * items.length)];
+    const options = items.map((item) => ({ text: item.word, correct: item.id === target.id, itemId: item.id }));
+    return {
+      type: 'confusion',
+      title: '易混词辨析',
+      prompt: '听发音，选出你听到的词；这几个词你之前混过',
+      item: target,
+      audio: target.word,
+      options: shuffle(options, rng),
+      explanation: items.map((item) => `${item.word} — ${item.meaning}`).join('；')
+    };
+  }
+
   function makeMatchQuestion(items, rng) {
     if (items.length < 4) return null;
     const picked = shuffle(items, rng).slice(0, 4);
@@ -1452,6 +1558,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     makeOrderQuestion,
     makeSynonymQuestion,
     makeMatchQuestion,
+    makeConfusionQuestion,
     makeSeeQuestion,
     buildQuestion
   };
@@ -1596,6 +1703,27 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     for (let i = 0; i < 7; i += 1) {
       const key = SRS.dayKey(now - i * DAY_MS);
       s.history.daily[key] = { total: 18 + (i % 4) * 6, correct: 14 + (i % 3) * 4 };
+    }
+    s.diagnosis = {
+      confusions: {
+        'aboard|abroad': { count: 3, lastAt: now - 2 * DAY_MS },
+        'altitude|attitude': { count: 2, lastAt: now - DAY_MS },
+        'contact|contract': { count: 2, lastAt: now - 3 * DAY_MS }
+      },
+      errors: { confusion: 7, partial: 5, spelling: 3, listening: 6 }
+    };
+    const injected = {
+      aboard: [{ type: 'meaning', chosen: 'abroad', at: now - 2 * DAY_MS }],
+      abroad: [{ type: 'meaning', chosen: 'aboard', at: now - 2 * DAY_MS }],
+      altitude: [{ type: 'meaning', chosen: 'attitude', at: now - DAY_MS }],
+      attitude: [{ type: 'meaning', chosen: 'altitude', at: now - DAY_MS }],
+      contract: [{ type: 'spelling', chosen: null, at: now - 3 * DAY_MS }],
+      contact: [{ type: 'meaning', chosen: 'contract', at: now - 3 * DAY_MS }],
+      environment: [{ type: 'meaning', chosen: null, at: now - 4 * DAY_MS }],
+      departure: [{ type: 'spelling', chosen: null, at: now - 2 * DAY_MS }]
+    };
+    for (const [id, mistakes] of Object.entries(injected)) {
+      if (s.words[id]) s.words[id].mistakes = mistakes;
     }
     s.createdAt = now - 6 * DAY_MS;
     s.day = 7;
@@ -2087,6 +2215,59 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       </section>`;
   }
 
+  function startDiagnosis() {
+    const diag = SRS.diagnose(ALL, state, Date.now());
+    const questions = [];
+    const push = (question) => {
+      if (question && questions.length < 10) questions.push(question);
+    };
+    for (const suggestion of diag.suggestions) {
+      if (questions.length >= 10) break;
+      const items = suggestion.ids.map((id) => INDEX.byId.get(id)).filter(Boolean);
+      if (!items.length) continue;
+      if (suggestion.kind === 'confusion') {
+        push(Q.makeConfusionQuestion(items, rng));
+      } else if (suggestion.kind === 'partial') {
+        push(Q.makeMeaningQuestion(items[0], ALL, rng));
+      } else if (suggestion.kind === 'spelling') {
+        push(Q.makeSpellingQuestion(items[0], rng));
+      } else {
+        push(questions.length % 2 ? Q.makeWordQuestion(items[0], ALL, rng) : Q.makeMeaningQuestion(items[0], ALL, rng));
+      }
+    }
+    if (questions.length < 10) {
+      const fill = SRS.selectWords(ALL, state, Date.now(), 10, rng);
+      const types = ['meaning', 'word', 'spelling', 'order', 'synonym', 'see'];
+      let index = 0;
+      while (questions.length < 10 && fill.length) {
+        const item = fill[index % fill.length];
+        const type = types[index % types.length];
+        push(Q.buildQuestion(type, item, ALL, rng) || Q.makeMeaningQuestion(item, ALL, rng));
+        index += 1;
+      }
+    }
+    if (!questions.length) {
+      toast('还没有足够的作答记录，先做一组混合训练。');
+      startSession('mix');
+      return;
+    }
+    session = {
+      mode: 'diagnosis',
+      packId: null,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
   function startSession(mode = 'mix', packId = null) {
     const pool = packId ? PACKS.find((pack) => pack.id === packId).words : ALL;
     const isMatch = mode === 'match';
@@ -2173,6 +2354,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
   function recordAnswer(question, correct, extra = {}) {
     if (!session || session.current.answered) return;
     session.current.answered = true;
+    session.current.chosenText = extra.chosenText || '';
     session.answered += 1;
     if (correct) {
       session.correct += 1;
@@ -2182,7 +2364,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     }
     const targets = extra.targets || [question.item];
     for (const item of targets) {
-      SRS.review(state, item.id, correct, { type: question.type, selfRating: extra.selfRating });
+      SRS.review(state, item.id, correct, { type: question.type, selfRating: extra.selfRating, chosenId: extra.chosenId });
       if (!correct) session.wrongWords.set(item.id, item);
     }
     saveState();
@@ -2250,7 +2432,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <div class="see-meaning">${esc(item.meaning)}</div>
         </div>
         ${dnaBlock(item)}
-        ${answered ? renderFeedback(question, current.lastCorrect, current.selfRating) : `
+        ${answered ? renderFeedback(question, current.lastCorrect, current.selfRating, current.chosenText) : `
           <div class="self-rate">
             <button class="rate-btn yes" data-action="self-rate" data-value="known"><strong>认识</strong><small>听到就能想起</small></button>
             <button class="rate-btn maybe" data-action="self-rate" data-value="fuzzy"><strong>模糊</strong><small>好像见过</small></button>
@@ -2310,7 +2492,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
       <article class="question-card enter" data-qtype="${esc(question.type)}">
         <div class="q-head">
           <span class="q-type">${esc(question.title)}</span>
-          <span class="q-mode">${session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         <p class="q-prompt">${esc(question.prompt)}</p>
         ${question.type === 'match' ? '' : `
@@ -2327,7 +2509,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
             <button class="ghost-btn small" data-action="play-slow">0.7×</button>
           </div>`}
         ${body}
-        ${answered && question.type !== 'see' && question.type !== 'match' ? renderFeedback(question, current.lastCorrect, current.selfRating) : ''}
+        ${answered && question.type !== 'see' && question.type !== 'match' ? renderFeedback(question, current.lastCorrect, current.selfRating, current.chosenText) : ''}
         ${answered && question.type === 'match' ? renderFeedback(question, current.matchCorrect) : ''}
       </article>`;
   }
@@ -2351,7 +2533,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     return html.replace(regex, '<mark>$1</mark>');
   }
 
-  function renderFeedback(question, correct, selfRating) {
+  function renderFeedback(question, correct, selfRating, chosenText) {
     const item = question.item || (question.pairs && question.pairs[0].item);
     const label = correct ? '答对了' : '再听一遍';
     const sub = correct ? '保持节奏，下一题。' : '这个词会更快回到队列。';
@@ -2362,6 +2544,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
           <div><strong>${label}</strong><small>${sub}${selfRating ? ` · 自评：${selfRating === 'known' ? '认识' : selfRating === 'fuzzy' ? '模糊' : '不认识'}` : ''}</small></div>
           <div class="feedback-word"><strong>${esc(item.word)}</strong><span>${esc(item.phonetic || '')}</span><em>${esc(item.meaning)}</em></div>
         </div>
+        ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
+        ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
         ${dnaBlock(item)}
         <div class="feedback-actions">
           ${exampleAudioButton(item)}
@@ -2434,6 +2618,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
 
   function renderDashboard() {
     const s = stats();
+    const diag = SRS.diagnose(ALL, state, Date.now());
     const day = currentDay();
     const streak = streakDays();
     const weak = ALL.filter((item) => {
@@ -2467,6 +2652,20 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
             }).join('')}
           </div>
           <p class="panel-note">15 天不是背完 2607 词，而是把高频词练到“听到能反应”。每天 15–25 题，错词自动回炉。</p>
+        </div>
+      </section>
+
+      <section class="panel diagnosis-panel">
+        <div class="panel-head"><h3>弱项诊断</h3><span>从作答记录推断</span></div>
+        <div class="diagnosis-grid">
+          <div class="diag-card diag-confusion"><span>易混词</span><strong>${diag.errors.confusion}</strong><p>${diag.confusions.length ? diag.confusions.slice(0, 3).map((c) => `${c.a.word} ↔ ${c.b.word}`).join(' · ') : '还没有混词记录'}</p></div>
+          <div class="diag-card diag-partial"><span>多义 / 部分</span><strong>${diag.partial.length}</strong><p>${diag.partial.length ? diag.partial.slice(0, 4).map((entry) => entry.item.word).join(' · ') : '还没有部分认识记录'}</p></div>
+          <div class="diag-card diag-spelling"><span>拼写薄弱</span><strong>${diag.errors.spelling}</strong><p>${diag.spelling.length ? diag.spelling.slice(0, 4).map((entry) => entry.item.word).join(' · ') : '还没有拼写错误'}</p></div>
+          <div class="diag-card diag-listening"><span>听辨薄弱</span><strong>${diag.errors.listening}</strong><p>${diag.listening.length ? diag.listening.slice(0, 4).map((entry) => entry.item.word).join(' · ') : '还没有听辨错误'}</p></div>
+        </div>
+        <div class="diagnosis-foot">
+          <span>诊断会从你选错的选项、拼写错误和自评“模糊”里找线索；只玩一种题型时，系统也会在诊断训练里补抽其他题型。</span>
+          <button class="primary" data-action="start-diagnosis">针对性训练</button>
         </div>
       </section>
 
@@ -2835,7 +3034,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     if (!option) return;
     session.current.selectedIndex = index;
     session.current.lastCorrect = option.correct;
-    recordAnswer(question, option.correct);
+    recordAnswer(question, option.correct, { chosenId: option.itemId, chosenText: option.text });
   }
 
   function checkSpelling() {
@@ -2973,6 +3172,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"coverage":{"to
     if (!action) return;
     if (action === 'nav') {
       navTo(element.dataset.screen || 'home');
+    } else if (action === 'start-diagnosis') {
+      startDiagnosis();
     } else if (action === 'sweep-start') {
       startSweep(element.dataset.mode || 'sample');
     } else if (action === 'sweep-rate') {
