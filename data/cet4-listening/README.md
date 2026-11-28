@@ -15,6 +15,7 @@
 | `lessons/05-environment.json` | 环境自然 12 词精讲 |
 | `lessons/06-tech.json` | 科技社会 12 词精讲 |
 | `focus.json` | 易混词辨析（11 组）+ 重点讲解（11 条） |
+| `handout-map.json` | 讲义 OCR 的词头 → 书页页码索引（1987/2607，76.2%）；不含原书释义 |
 | `source/ecdict-core.json` | 从 ECDICT 抽取的 2607 词基础字段（MIT） |
 | `source/wordroots.json` | ECDICT `wordroot` 子集 |
 | `source/synonyms.json` | ECDICT `resemble` 同义组子集 |
@@ -76,6 +77,7 @@
 | `synonyms` | 种子词人工筛选；核心词来自 ECDICT 同义组，可能噪声较大 |
 | `theme` | `campus` / `work` / `travel` / `health` / `environment` / `tech` / `society` / `general` |
 | `focus` | 该词所属的易混辨析组 id，以及单条重点讲解；可空 |
+| `handoutPage` | 讲义中的书页页码；没有匹配到为 `null` |
 
 ## 重建
 
@@ -111,3 +113,4 @@ node scripts/build-cet4-listening-data.mjs
 - **音标**：来自公开词表的 IPA 转写，已统一为 `/.../` 形式；ECDICT 释义与词频为英文数据。
 - **未完成字段**：2607 个核心词中，只有 72 个有精讲搭配和例句；另加 `focus.json` 的 11 组辨析 + 11 条讲解。其余词的 `root`、`collocations`、`examples` 为空，需要后续批次补齐。不要把它当作「2607 词全部精讲完成」。
 - **focus.json** 的辨析/讲解为原创内容，未从版权词书复制；引用词书只用于确定 CET-4 词头与单元覆盖。
+- **handout-map.json** 只包含词头 + 页码索引，不含讲义释义/例句/插图；原始 PDF 和 OCR 全文不进入仓库。

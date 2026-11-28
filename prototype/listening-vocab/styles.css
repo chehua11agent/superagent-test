@@ -902,3 +902,5 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .focus-word span { flex: 1; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .focus-word em { color: var(--amber); font-style: normal; font-size: 9px; }
 @media (max-width: 660px) { .focus-list { grid-template-columns: 1fr; } }
+
+.tag-handout { color: var(--amber); border-color: rgba(251, 191, 36, 0.22); }

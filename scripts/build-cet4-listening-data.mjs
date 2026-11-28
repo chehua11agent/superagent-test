@@ -225,6 +225,13 @@ try {
 }
 const focusPairs = Array.isArray(focus.pairs) ? focus.pairs : [];
 const focusNotes = focus.notes && typeof focus.notes === 'object' ? focus.notes : {};
+let handout = { words: {} };
+try {
+  handout = await readJson(join(DATA, 'handout-map.json'));
+} catch {
+  handout = { words: {} };
+}
+const handoutPages = handout.words && typeof handout.words === 'object' ? handout.words : {};
 
 const coreSet = new Set(core.map((entry) => entry.w.toLowerCase()));
 const rootMap = buildRootMap(rootRecords);
@@ -269,6 +276,7 @@ const words = core.map((entry) => {
     visualScore: visual.score,
     theme: lesson ? lesson.id : classifyTheme(cleaned.meaning),
     lesson: lesson?.lesson.id || null,
+    handoutPage: handoutPages[id] || null,
     focus: {
       pairs: focusPairs.filter((pair) => (pair.words || []).map((w) => w.toLowerCase()).includes(id)).map((pair) => pair.id),
       note: focusNotes[id] || null
@@ -364,10 +372,16 @@ const wordsDocument = {
     words: lesson.words.map((w) => w.word.toLowerCase())
   })),
   focus,
+  handout: {
+    source: handout.source || '',
+    matchedCore: Object.keys(handoutPages).length,
+    coreTotal: words.length,
+    coverageRatio: Object.keys(handoutPages).length / Math.max(1, words.length)
+  },
   words
 };
 
-const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
+const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "handout": ${JSON.stringify(wordsDocument.handout, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
 await writeFile(join(DATA, 'words.json'), wordsJson);
 await writeFile(join(DATA, 'visual-coverage.json'), `${JSON.stringify(coverage, null, 2)}\n`);
 
@@ -381,6 +395,7 @@ const compactCore = words.map((w) => ({
   t: w.theme,
   v: w.visual?.kind !== 'abstract',
   c: w.visual?.category || 'concept',
+  hp: w.handoutPage || null,
   tier: w.visualTier
 }));
 
@@ -393,7 +408,8 @@ window.LISTENING_DATA = ${JSON.stringify({
     coverage: { total: coverage.total, visualizable: coverage.visualizable, ratio: coverage.ratio, sceneCandidates: coverage.sceneCandidates, budgetRatio: coverage.budgetRatio },
     generatedAt: coverage.generatedAt,
     packs: lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, emoji: l.emoji, color: l.color, count: l.words.length })),
-    focus: { pairs: focusPairs.length, notes: Object.keys(focusNotes).length }
+    focus: { pairs: focusPairs.length, notes: Object.keys(focusNotes).length },
+    handout: { matchedCore: Object.keys(handoutPages).length, coverageRatio: Object.keys(handoutPages).length / Math.max(1, words.length) }
   },
   core: compactCore,
   focus,
@@ -429,5 +445,6 @@ await writeFile(join(PROTOTYPE, 'data.js'), dataJs);
 console.log(`words: ${words.length}, seed: ${seedWords.length}`);
 console.log(`visual direct: ${directCount} (${(coverage.ratio * 100).toFixed(1)}%), scene candidates: ${sceneCandidates.length}, budget: ${(coverage.budgetRatio * 100).toFixed(1)}%`);
 console.log('focus: pairs', focusPairs.length, 'notes', Object.keys(focusNotes).length);
+console.log('handout matched', Object.keys(handoutPages).length);
 console.log('categories:', byCategory);
 console.log('wrote words.json, visual-coverage.json, prototype/listening-vocab/data.js');

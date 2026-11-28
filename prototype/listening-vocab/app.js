@@ -35,6 +35,7 @@
       freqRank: entry.f,
       band: entry.b,
       theme: entry.t,
+      handoutPage: entry.hp || null,
       visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
       visualTier: entry.tier,
       root: null,
@@ -433,6 +434,7 @@
             <span>${DATA.meta.seedCount} 精讲种子</span>
             <span>${PACKS.length} 个主题包</span>
             <span>${DATA.meta.coverage.visualizable} 个直接可配图</span>
+            <span>讲义覆盖 ${DATA.meta.handout ? DATA.meta.handout.matchedCore : 0} / ${DATA.meta.coreCount}</span>
           </div>
         </div>
         <div class="hero-panel">
@@ -1198,6 +1200,7 @@
       const ws = SRS.wordState(state, item.id);
       if (ui.libraryFilter === 'seed' && !item.seed) return false;
       if (ui.libraryFilter === 'focus' && !item.seed && !focusFor(item).note && !focusFor(item).pairs.length) return false;
+      if (ui.libraryFilter === 'handout' && !item.handoutPage) return false;
       if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
       if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
       if (ui.libraryFilter === 'unseen' && ws.seen) return false;
@@ -1224,7 +1227,7 @@
       <div class="library-toolbar">
         <input id="library-search" class="search-input" type="search" placeholder="搜单词 / 释义 / 搭配 / 辨析…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
         <div class="filter-chips">
-          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+          ${[['all', '全部'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
         </div>
       </div>
       <div id="library-list">${renderLibraryListHtml()}</div>`;
@@ -1242,7 +1245,7 @@
           return `<button class="word-row" data-action="detail" data-id="${esc(item.id)}">
             <span class="word-main"><strong>${esc(item.word)}</strong><small>${esc(item.phonetic || '')}</small></span>
             <span class="word-meaning">${esc(item.meaning)}</span>
-            <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
+            <span class="word-tags">${item.seed ? '<em class="tag tag-seed">精讲</em>' : ''}${item.handoutPage ? `<em class="tag tag-handout">讲义 p.${item.handoutPage}</em>` : ''}${visualBadge(item)}${ws.seen ? `<em class="tag tag-mastery">${pct(mastery)}</em>` : '<em class="tag">未学</em>'}</span>
             <span class="word-play" data-action="play-word" data-id="${esc(item.id)}" role="button" aria-label="播放 ${esc(item.word)}">▶</span>
           </button>`;
         }).join('')}
@@ -1278,6 +1281,7 @@
           <span>作答 ${ws.correct + ws.wrong} 次</span>
           <span>盒位 ${ws.box} / ${SRS.MAX_BOX}</span>
           <span>词频 ${item.freqRank || '—'}</span>
+          <span>${item.handoutPage ? `讲义 p.${item.handoutPage}` : '讲义未覆盖'}</span>
         </div>
         <p class="drawer-note">${item.seed ? '这个词来自 72 词精讲种子，例句为原创考试语境。' : '这个词来自 2607 核心词库；词根、搭配、例句会按覆盖优先级逐步补齐。'}</p>
       </aside>`;

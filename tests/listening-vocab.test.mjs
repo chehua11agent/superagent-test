@@ -50,6 +50,13 @@ test('种子课包：6 个主题 × 12 词，精讲字段完整', () => {
   assert.ok(visualSeed / seed.length >= 0.3 && visualSeed / seed.length <= 0.5, `seed visual ratio ${visualSeed}/${seed.length}`);
 });
 
+test('讲义索引：1987 个核心词有页码，覆盖约 76%', () => {
+  assert.equal(wordsDoc.handout.matchedCore, 1987);
+  assert.ok(wordsDoc.handout.coverageRatio > 0.75 && wordsDoc.handout.coverageRatio < 0.77);
+  assert.equal(wordsDoc.words.filter((word) => word.handoutPage).length, 1987);
+  assert.equal(wordsDoc.words.find((word) => word.id === 'aboard').handoutPage, 185);
+});
+
 test('配图覆盖：直接可画 + 场景候选 = 40% 预算，且低于全库', () => {
   assert.equal(coverage.total, 2607);
   assert.ok(coverage.visualizable > 0);

@@ -39,6 +39,7 @@
 | `after-diagnosis-feedback-1440.png` | 诊断反馈：显示「你选的是 X」+ 多义/词根/搭配/例句 |
 | `after-detail-focus-1440.png` | 词库详情：错词警告 + 易混辨析/重点讲解 |
 | `after-library-focus-1440.png` | 搜索 aboard：命中并显示易混辨析 |
+| `after-library-handout-1440.png` | 词库「讲义覆盖」筛选，显示讲义页码 |
 | `after-library-1440.png` | 2607 词库 |
 | `after-settings-sync-1440.png` | 设置页：导出/导入进度文件、生成/导入同步码 |
 | `after-home-390.png` | After 移动端首页 |
