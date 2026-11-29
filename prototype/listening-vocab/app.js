@@ -509,7 +509,8 @@
     return `<div class="culture-box ${compact ? 'culture-compact' : ''}">
       <div class="culture-head"><span>流行文化联想</span>${(culture.tags || []).map((tag) => `<em>${esc(tag)}</em>`).join('')}</div>
       ${hooks.map((hook) => `<div class="culture-hook"><strong>${esc(hook.title)}</strong><p>${esc(hook.text)}</p></div>`).join('')}
-      ${compact ? '' : '<p class="culture-note">这是帮助记忆的联想，不是词源或考试定义。</p>'}
+      ${(culture.music || []).length && !compact ? `<div class="music-links">${culture.music.map((track) => `<span>${esc(track.title)}</span><a href="https://y.qq.com/n/ryqq/search?w=${encodeURIComponent(track.query)}" target="_blank" rel="noopener">QQ音乐</a><a href="https://music.163.com/#/search/m/?s=${encodeURIComponent(track.query)}&type=1" target="_blank" rel="noopener">网易云</a>`).join('')}</div>` : ''}
+      ${compact ? '' : '<p class="culture-note">这是帮助记忆的联想，不是词源或考试定义；音乐只给官方搜索入口，不嵌入歌词/音频。</p>'}
     </div>`;
   }
 
