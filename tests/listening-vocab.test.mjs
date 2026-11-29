@@ -287,6 +287,24 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
   }
 });
 
+test('歌词填空：有单行歌词，选项 1 个正确', () => {
+  const playlist = wordsDoc.playlists.find((entry) => entry.platform === 'netease');
+  let candidate = null;
+  for (const song of playlist.songs) {
+    for (const [word, line] of Object.entries(song.snippets || {})) {
+      const item = wordsDoc.words.find((entry) => entry.id === word);
+      if (item) { candidate = { song, line, item }; break; }
+    }
+    if (candidate) break;
+  }
+  assert.ok(candidate);
+  const question = Q.makeSongQuestion(candidate, wordsDoc.words, Q.mulberry32(3));
+  assert.ok(question);
+  assert.equal(question.type, 'song');
+  assert.ok(question.prompt.includes('____'));
+  assert.equal(question.options.filter((option) => option.correct).length, 1);
+});
+
 test('连连看：6 组，左右配对唯一，三种模式', () => {
   for (const mode of ['en-zh', 'audio-en', 'audio-zh']) {
     const board = Q.makeMatchBoard(wordsDoc.words.slice(0, 40), mode, Q.mulberry32(5));
