@@ -1140,6 +1140,17 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .family-member { flex-wrap: wrap; }
 .family-member strong { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
 
+.today-done-card { padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
+.today-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.today-done-stats div { padding: 12px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.today-done-stats strong { display: block; font-size: 26px; }
+.today-done-stats span { color: var(--dim); font-size: 9px; }
+.today-stage-list { display: grid; gap: 6px; margin-bottom: 16px; }
+.today-stage-list div { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: baseline; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.today-stage-list span { color: var(--dim); }
+.today-stage-list em { color: var(--cyan); font-style: normal; }
+@media (max-width: 660px) { .today-done-stats { grid-template-columns: 1fr; } }
+
 </style>
   </head>
   <body>
@@ -2115,6 +2126,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
   let detailId = null;
   let playlistView = null;
   let detailSong = null;
+  let todayRun = null;
   let detailOrigin = 'library';
   let voices = [];
   let rng = Q.mulberry32(Date.now() % 0xffffff);
@@ -3038,9 +3050,107 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
   }
 
   function startToday() {
+    todayRun = { stage: 1, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
     const modes = ['en-zh', 'audio-en', 'audio-zh'];
     const index = new Date().getDate() % modes.length;
     startMatching(modes[index], { today: true });
+  }
+
+  function todayMixedQuestions(count) {
+    const items = SRS.selectWords(ALL, state, Date.now(), count + 6, rng);
+    const types = ['meaning', 'word', 'spelling', 'order', 'synonym'];
+    const questions = [];
+    let index = 0;
+    while (questions.length < count && items.length) {
+      const item = items[index % items.length];
+      const type = types[index % types.length];
+      const question = Q.buildQuestion(type, item, ALL, rng) || Q.makeMeaningQuestion(item, ALL, rng);
+      questions.push(question);
+      index += 1;
+      if (index > count * 3) break;
+    }
+    return questions;
+  }
+
+  function todaySongQuestions(count) {
+    const questions = Q.shuffle(SONG_CANDIDATES, rng).slice(0, count).map((candidate) => Q.makeSongQuestion(candidate, ALL, rng)).filter(Boolean);
+    if (questions.length < count) questions.push(...todayMixedQuestions(count - questions.length));
+    return questions.slice(0, count);
+  }
+
+  function todayReviewQuestions(count) {
+    const diag = SRS.diagnose(ALL, state, Date.now());
+    const picked = [];
+    const seen = new Set();
+    const add = (item) => {
+      if (!item || seen.has(item.id) || picked.length >= count) return;
+      seen.add(item.id); picked.push(item);
+    };
+    for (const suggestion of diag.suggestions) {
+      for (const id of suggestion.ids) add(INDEX.byId.get(id));
+      if (picked.length >= count) break;
+    }
+    if (picked.length < count) for (const item of SRS.selectWords(ALL, state, Date.now(), count * 2, rng)) add(item);
+    return picked.map((item, index) => Q.buildQuestion(['meaning', 'word', 'spelling'][index % 3], item, ALL, rng) || Q.makeMeaningQuestion(item, ALL, rng));
+  }
+
+  function startTodayStage(stage) {
+    if (!todayRun) return;
+    let questions = [];
+    if (stage === 2) questions = todayMixedQuestions(5);
+    else if (stage === 3) questions = todaySongQuestions(5);
+    else if (stage === 4) questions = todayReviewQuestions(3);
+    if (!questions.length) {
+      if (stage < 4) startTodayStage(stage + 1);
+      else {
+        screen = 'today-done';
+        render();
+      }
+      return;
+    }
+    session = {
+      mode: `today${stage}`,
+      todayStage: stage,
+      packId: null,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      snapshots: [],
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
+  function finishTodayStage() {
+    if (!todayRun || !session) return;
+    todayRun.stages.push({ stage: session.todayStage, total: session.questions.length, correct: session.correct, answered: session.answered });
+    todayRun.correct += session.correct;
+    todayRun.answered += session.answered;
+    const stage = session.todayStage;
+    if (stage >= 4) {
+      screen = 'today-done';
+    } else {
+      startTodayStage(stage + 1);
+    }
+  }
+
+  function renderTodayDone() {
+    const run = todayRun || { stages: [], correct: 0, answered: 0 };
+    const total = run.stages.reduce((sum, stage) => sum + stage.total, 0);
+    const accuracy = run.answered ? Math.round((run.correct / run.answered) * 100) : 0;
+    const names = { 1: '配对热身', 2: '混合题', 3: '歌词填空', 4: '错题回顾' };
+    return `<section class="section-head"><div><span class="eyebrow small">TODAY COMPLETE</span><h2>今日闯关完成</h2></div><span class="muted">${total} 题 · ${accuracy}%</span></section>
+      <div class="today-done-card">
+        <div class="today-done-stats"><div><strong>${total}</strong><span>总题数</span></div><div><strong>${run.correct}</strong><span>答对</span></div><div><strong>${accuracy}%</strong><span>正确率</span></div></div>
+        <div class="today-stage-list">${[1,2,3,4].map((stage) => { const item = run.stages.find((entry) => entry.stage === stage); return `<div><span>第 ${stage} 关</span><strong>${names[stage]}</strong><em>${item ? `${item.correct}/${item.total}` : '—'}</em></div>`; }).join('')}</div>
+        <div class="field-row"><button class="primary" data-action="today-again">再来一轮</button><button class="ghost" data-action="today-home">回首页</button></div>
+      </div>`;
   }
 
   function startMatching(mode = 'en-zh', options = {}) {
@@ -3102,7 +3212,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           <span class="eyebrow small">${esc(modeLabel)}</span>
           <h2>全部连上了</h2>
           <p>${board.pairs.length} 组，错了 ${board.wrong} 次，用时 ${seconds} 秒；每个词都已记一次复习。</p>
-          <div class="field-row">${board.today ? `<button class="primary" data-action="start" data-mode="mix">继续今日混合题</button><button class="ghost" data-action="song-quiz">再做 10 道歌词题</button>` : `<button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button>`}<button class="ghost" data-action="matching-exit">回首页</button></div>
+          <div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : `<button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button>`}<button class="ghost" data-action="matching-exit">回首页</button></div>
         </div>
       </section>`;
     }
@@ -3389,6 +3499,10 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     if (!session) return;
     session.index += 1;
     if (session.index >= session.questions.length) {
+      if (session.mode && session.mode.startsWith('today')) {
+        finishTodayStage();
+        return;
+      }
       session.done = true;
       screen = 'session';
       render();
@@ -3474,7 +3588,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       <section class="session-head">
         <div class="session-progress"><i style="width:${progress}%"></i></div>
         <div class="session-meta">
-          <span>${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}</span>
+          <span>${session.mode && session.mode.startsWith('today') ? `第 ${session.todayStage}/4 关 · ` : ''}${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}</span>
           <span>✓ ${session.correct}</span>
           <button class="ghost-btn small" data-action="session-back">↩ 上一题</button>
           <button class="ghost-btn small" data-action="exit-session">退出</button>
@@ -3483,7 +3597,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       <article class="question-card enter" data-qtype="${esc(question.type)}">
         <div class="q-head">
           <span class="q-type">${esc(question.title)}</span>
-          <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+          <span class="q-mode">${session.mode && session.mode.startsWith('today') ? '今日闯关' : session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
         <p class="q-prompt">${esc(question.prompt)}</p>
@@ -4046,6 +4160,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     else if (screen === 'session') html = renderSession();
     else if (screen === 'sweep') html = renderSweep();
     else if (screen === 'quick') html = renderQuick();
+    else if (screen === 'today-done') html = renderTodayDone();
     else if (screen === 'matching') html = renderMatching();
     else if (screen === 'contrast') html = renderContrast();
     else if (screen === 'playlists') html = renderPlaylists();
@@ -4298,6 +4413,19 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
       startDiagnosis();
+    } else if (action === 'today-next') {
+      if (matchBoard && todayRun) {
+        todayRun.stages.push({ stage: 1, total: matchBoard.pairs.length, correct: matchBoard.pairs.length, answered: matchBoard.pairs.length });
+        todayRun.correct += matchBoard.pairs.length;
+        todayRun.answered += matchBoard.pairs.length;
+        matchBoard = null;
+      }
+      startTodayStage(2);
+    } else if (action === 'today-again') {
+      startToday();
+    } else if (action === 'today-home') {
+      todayRun = null;
+      navTo('home');
     } else if (action === 'start-today') {
       startToday();
     } else if (action === 'song-quiz') {

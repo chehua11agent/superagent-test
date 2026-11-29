@@ -1129,3 +1129,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .contrast-compact .contrast-word span { white-space: normal; }
 .family-member { flex-wrap: wrap; }
 .family-member strong { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+
+.today-done-card { padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
+.today-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.today-done-stats div { padding: 12px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.today-done-stats strong { display: block; font-size: 26px; }
+.today-done-stats span { color: var(--dim); font-size: 9px; }
+.today-stage-list { display: grid; gap: 6px; margin-bottom: 16px; }
+.today-stage-list div { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: baseline; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.today-stage-list span { color: var(--dim); }
+.today-stage-list em { color: var(--cyan); font-style: normal; }
+@media (max-width: 660px) { .today-done-stats { grid-template-columns: 1fr; } }
