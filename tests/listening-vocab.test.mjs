@@ -316,6 +316,19 @@ test('相近词配对：5 组，左右一一对应', () => {
   assert.deepEqual(new Set(board.definitions.map((pair) => pair.id)), new Set(board.pairs.map((pair) => pair.id)));
 });
 
+test('词形填空：16 组例句，正确答案在选项里', () => {
+  const families = wordsDoc.families.filter((family) => family.formExample);
+  assert.equal(families.length, 16);
+  for (const family of families) {
+    const question = Q.makeWordFormQuestion(family, Q.mulberry32(1));
+    assert.ok(question, family.id);
+    assert.equal(question.type, 'form');
+    assert.equal(question.options.filter((option) => option.correct).length, 1);
+    assert.equal(question.options.find((option) => option.correct).text, family.formExample.answer);
+    assert.ok(question.prompt.includes('____'));
+  }
+});
+
 test('双连线：单词、读音、中文三列各 5 个且一一对应', () => {
   const board = Q.makeDoubleMatchBoard(wordsDoc.words.slice(0, 40), Q.mulberry32(6));
   assert.equal(board.pairs.length, 5);
