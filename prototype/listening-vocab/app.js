@@ -84,6 +84,8 @@
   const INDEX = buildWordIndex();
   const ALL = INDEX.all;
   const PACKS = INDEX.packs;
+  const COMMON_ITEMS = (DATA.common && Array.isArray(DATA.common.words) ? DATA.common.words : []).map((entry) => ({ id: `common:${entry.w}`, word: entry.w, phonetic: entry.p || '', pos: entry.pos || '', meaning: entry.m || '', common: true }));
+  const COMMON_BY_WORD = new Map(COMMON_ITEMS.map((item) => [item.word.toLowerCase(), item]));
   const HIGH_COUNT = ALL.filter((item) => item.examPriority >= 0.75).length;
   const FOCUS = DATA.focus || { pairs: [], notes: {} };
   const FOCUS_PAIRS = Array.isArray(FOCUS.pairs) ? FOCUS.pairs : [];
@@ -1581,7 +1583,7 @@
       <div class="custom-panel">
         <div class="panel-head"><h3>题型</h3><span>至少选一种</span></div>
         <div class="custom-types">${types.map(([id, label]) => `<label><input type="checkbox" class="custom-type" value="${id}" ${customConfig.types.includes(id) ? 'checked' : ''} /> ${label}</label>`).join('')}</div>
-        <div class="custom-row"><label>题量<select id="custom-count">${[5, 10, 15, 20].map((n) => `<option value="${n}" ${customConfig.count === n ? 'selected' : ''}>${n} 题</option>`).join('')}</select></label><label>热身<select id="custom-warmup">${warmups.map(([id, label]) => `<option value="${id}" ${customConfig.warmup === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
+        <div class="custom-row"><label>题量<select id="custom-count">${[5, 10, 15, 20, 30, 50, 100].map((n) => `<option value="${n}" ${customConfig.count === n ? 'selected' : ''}>${n} 题</option>`).join('')}</select></label><label>热身<select id="custom-warmup">${warmups.map(([id, label]) => `<option value="${id}" ${customConfig.warmup === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
         <div class="field-row"><button class="primary" data-action="custom-start">开始自定义测验</button><button class="ghost" data-action="nav" data-screen="quick">回速测</button></div>
       </div>`;
   }
@@ -1590,7 +1592,7 @@
     const selected = [...document.querySelectorAll('.custom-type:checked')].map((input) => input.value);
     const count = Number(document.getElementById('custom-count')?.value || 10);
     const warmup = document.getElementById('custom-warmup')?.value || 'none';
-    return { types: selected, count: Math.max(1, Math.min(30, count)), warmup };
+    return { types: selected, count: Math.max(1, Math.min(100, count)), warmup };
   }
 
   function startCustomSession() {
@@ -2146,7 +2148,7 @@
           <div><strong>${DATA.meta.focus ? DATA.meta.focus.notes : 0}</strong><span>邪门记忆卡</span></div>
           <div><strong>${DATA.meta.coverage.visualizable}</strong><span>直接可配图</span></div>
         </div>
-        <p class="panel-note">72 只是人工精讲种子；632 组辨析、16 组词族、1987 个讲义页码、记忆卡和频率权重都算学习材料。高频词 ${HIGH_COUNT} 个，可开「只练高频」。</p>
+        <p class="panel-note">72 只是人工精讲种子；632 组辨析、16 组词族、1987 个讲义页码、记忆卡和频率权重都算学习材料。高频词 ${HIGH_COUNT} 个；例句/语境基础词 ${DATA.meta.commonCount || 0} 个（悬停可查）。</p>
       </section>
 
       <section class="panel diagnosis-panel">
@@ -2738,7 +2740,7 @@
   function dictLookup(raw) {
     const word = String(raw || '').toLowerCase().replace(/[^a-z'-]/g, '');
     if (!word) return null;
-    return INDEX.byId.get(word) || INDEX.byId.get(word.replace(/s$/, '')) || INDEX.byId.get(word.replace(/ed$/, '')) || INDEX.byId.get(word.replace(/ing$/, '')) || null;
+    return INDEX.byId.get(word) || INDEX.byId.get(word.replace(/s$/, '')) || INDEX.byId.get(word.replace(/ed$/, '')) || INDEX.byId.get(word.replace(/ing$/, '')) || COMMON_BY_WORD.get(word) || COMMON_BY_WORD.get(word.replace(/s$/, '')) || COMMON_BY_WORD.get(word.replace(/ed$/, '')) || COMMON_BY_WORD.get(word.replace(/ing$/, '')) || null;
   }
 
   function showDictTip(term) {
