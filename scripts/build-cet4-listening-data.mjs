@@ -285,6 +285,13 @@ try {
   common = { words: [] };
 }
 const commonWords = Array.isArray(common.words) ? common.words : [];
+let inflections = { words: {} };
+try {
+  inflections = await readJson(join(DATA, 'inflections.json'));
+} catch {
+  inflections = { words: {} };
+}
+const inflectionWords = inflections.words && typeof inflections.words === 'object' ? inflections.words : {};
 
 const coreSet = new Set(core.map((entry) => entry.w.toLowerCase()));
 const rootMap = buildRootMap(rootRecords);
@@ -332,6 +339,7 @@ const words = core.map((entry) => {
     handoutPage: handoutPages[id] || null,
     family: familyByWord.get(id) || null,
     culture: cultureWords[id] || null,
+    forms: inflectionWords[id] || [],
     focus: {
       pairs: focusPairs.filter((pair) => (pair.words || []).map((w) => w.toLowerCase()).includes(id)).map((pair) => pair.id),
       note: focusNotes[id] || null
@@ -437,6 +445,7 @@ const wordsDocument = {
   families,
   contrast,
   culture,
+  inflections,
   common,
   playlists,
   handout: {
@@ -448,7 +457,7 @@ const wordsDocument = {
   words
 };
 
-const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "families": ${JSON.stringify(wordsDocument.families, null, 2).replace(/\n/g, '\n  ')},\n  "contrast": ${JSON.stringify(wordsDocument.contrast).replace(/\n/g, '\n  ')},\n  "culture": ${JSON.stringify(wordsDocument.culture, null, 2).replace(/\n/g, '\n  ')},\n  "common": ${JSON.stringify(wordsDocument.common).replace(/\n/g, '\n  ')},\n  "playlists": ${JSON.stringify(wordsDocument.playlists, null, 2).replace(/\n/g, '\n  ')},\n  "handout": ${JSON.stringify(wordsDocument.handout, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
+const wordsJson = `{\n  "meta": ${JSON.stringify(wordsDocument.meta, null, 2).replace(/\n/g, '\n  ')},\n  "packs": ${JSON.stringify(wordsDocument.packs, null, 2).replace(/\n/g, '\n  ')},\n  "focus": ${JSON.stringify(wordsDocument.focus, null, 2).replace(/\n/g, '\n  ')},\n  "families": ${JSON.stringify(wordsDocument.families, null, 2).replace(/\n/g, '\n  ')},\n  "contrast": ${JSON.stringify(wordsDocument.contrast).replace(/\n/g, '\n  ')},\n  "culture": ${JSON.stringify(wordsDocument.culture, null, 2).replace(/\n/g, '\n  ')},\n  "inflections": ${JSON.stringify(wordsDocument.inflections).replace(/\n/g, '\n  ')},\n  "common": ${JSON.stringify(wordsDocument.common).replace(/\n/g, '\n  ')},\n  "playlists": ${JSON.stringify(wordsDocument.playlists, null, 2).replace(/\n/g, '\n  ')},\n  "handout": ${JSON.stringify(wordsDocument.handout, null, 2).replace(/\n/g, '\n  ')},\n  "words": [\n${words.map((word) => `    ${JSON.stringify(word)}`).join(',\n')}\n  ]\n}\n`;
 await writeFile(join(DATA, 'words.json'), wordsJson);
 await writeFile(join(DATA, 'visual-coverage.json'), `${JSON.stringify(coverage, null, 2)}\n`);
 
@@ -465,6 +474,7 @@ const compactCore = words.map((w) => ({
   hp: w.handoutPage || null,
   fam: w.family ? w.family.id : null,
   cul: w.culture || null,
+  forms: w.forms || [],
   ep: w.examPriority,
   pl: w.priorityLabel,
   tier: w.visualTier
@@ -486,6 +496,7 @@ window.LISTENING_DATA = ${JSON.stringify({
     cultureCount: Object.keys(cultureWords).length,
     playlistCount: playlists.length,
     commonCount: commonWords.length,
+    inflectedCount: Object.keys(inflectionWords).length,
     handout: { matchedCore: Object.keys(handoutPages).length, coverageRatio: Object.keys(handoutPages).length / Math.max(1, words.length) }
   },
   core: compactCore,
@@ -493,6 +504,7 @@ window.LISTENING_DATA = ${JSON.stringify({
   families,
   contrast,
   culture,
+  inflections,
   common,
   playlists,
   packs: lessons.map((lesson) => ({
