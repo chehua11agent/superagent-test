@@ -316,12 +316,16 @@
   }
 
   let exampleAudioLoading = false;
+  let pendingExampleAudio = null;
   function loadExampleAudio() {
     if (window.EXAMPLE_AUDIO || exampleAudioLoading) return;
     exampleAudioLoading = true;
     const script = document.createElement('script');
     script.src = 'example-audio.js';
-    script.onload = () => { exampleAudioLoading = false; };
+    script.onload = () => {
+      exampleAudioLoading = false;
+      if (pendingExampleAudio) { const text = pendingExampleAudio; pendingExampleAudio = null; playExampleSample(text); }
+    };
     script.onerror = () => { exampleAudioLoading = false; console.warn('例句音频加载失败'); };
     document.head.appendChild(script);
   }
@@ -375,8 +379,9 @@
     clearTimeout(speechStartedTimer);
     if (playExampleSample(text)) return;
     if (!window.EXAMPLE_AUDIO && /[.!?]/.test(String(text))) {
+      pendingExampleAudio = text;
       loadExampleAudio();
-      toast('例句音频加载中，稍后再点一次。');
+      toast('例句音频加载中…');
       return;
     }
     if (state.settings.onlineTts !== false) {
