@@ -76,8 +76,8 @@ test('配图覆盖：直接可画 + 场景候选 = 40% 预算，且低于全库'
 test('SRS：错词优先、到期优先、掌握词降权', () => {
   const state = SRS.createState(1000);
   const now = 10 * DAY;
-  SRS.review(state, 'wrong', false, { now: now - 1000, type: 'meaning' });
-  SRS.review(state, 'due', true, { now: now - 2 * DAY, type: 'meaning' });
+  SRS.review(state, 'wrong', false, { now: now - 10 * 60 * 1000, type: 'meaning' });
+  SRS.review(state, 'due', true, { now: now - 3 * DAY, type: 'meaning' });
   const wrongWeight = SRS.weightFor(SRS.wordState(state, 'wrong'), now);
   const dueWeight = SRS.weightFor(SRS.wordState(state, 'due'), now);
   const mastered = { box: 6, due: now + 100 * DAY, seen: 10, correct: 9, wrong: 0, streak: 5 };
@@ -86,7 +86,7 @@ test('SRS：错词优先、到期优先、掌握词降权', () => {
   assert.ok(dueWeight > masteredWeight, `${dueWeight} > ${masteredWeight}`);
 });
 
-test('SRS：答错 5 分钟回队列，答对按盒位升档', () => {
+test('SRS：答错 5 分钟回队列，答对按 FSRS 升档', () => {
   const state = SRS.createState(0);
   const now = 1_000_000;
   const wrong = SRS.review(state, 'alpha', false, { now, type: 'spelling' });
@@ -97,7 +97,8 @@ test('SRS：答错 5 分钟回队列，答对按盒位升档', () => {
   const correct = SRS.review(state, 'alpha', true, { now, type: 'spelling' });
   assert.equal(correct.box, 1);
   assert.equal(correct.streak, 1);
-  assert.equal(correct.due, now + SRS.BOX_DAYS[1] * DAY);
+  assert.ok(correct.fsrs && correct.fsrs.stability > 0);
+  assert.equal(correct.due, now + correct.fsrs.interval * DAY);
   assert.ok(SRS.masteryScore(correct) > SRS.masteryScore(wrongSnapshot));
 });
 

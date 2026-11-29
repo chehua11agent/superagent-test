@@ -743,6 +743,7 @@
           <p class="lede">听音 → 词义 / 拼写。2607 个四级核心词按掌握度加权抽题，错词优先、按需 TTS；不做游戏，只做能每天打开的训练台。</p>
           <div class="hero-actions">
             <button class="primary big" data-action="start-today">开始今日测验 <span>→</span></button>
+            <button class="ghost" data-action="start-today-heavy">加量版 ×2</button>
             <button class="ghost" data-action="nav" data-screen="quick">速测 / 词汇量</button>
           </div>
           <div class="matching-strip">
@@ -1176,11 +1177,11 @@
     render();
   }
 
-  function startToday() {
-    todayRun = { stage: 1, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
+  function startToday(heavy = false) {
+    todayRun = { stage: 1, heavy, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
     const modes = ['en-zh', 'audio-en', 'audio-zh', 'double'];
     const index = new Date().getDate() % modes.length;
-    startMatching(modes[index], { today: true });
+    startMatching(modes[index], { today: true, heavy });
   }
 
   function todayMixedQuestions(count) {
@@ -1223,10 +1224,11 @@
 
   function startTodayStage(stage) {
     if (!todayRun) return;
+    const heavy = Boolean(todayRun.heavy);
     let questions = [];
-    if (stage === 2) questions = todayMixedQuestions(5);
-    else if (stage === 3) questions = todaySongQuestions(5);
-    else if (stage === 4) questions = todayReviewQuestions(3);
+    if (stage === 2) questions = todayMixedQuestions(heavy ? 10 : 5);
+    else if (stage === 3) questions = todaySongQuestions(heavy ? 10 : 5);
+    else if (stage === 4) questions = todayReviewQuestions(heavy ? 6 : 3);
     if (!questions.length) {
       if (stage < 4) startTodayStage(stage + 1);
       else {
@@ -1283,7 +1285,8 @@
 
   function startMatching(mode = 'en-zh', options = {}) {
     const pool = SRS.selectWords(ALL, state, Date.now(), 12, rng);
-    const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, 5) : Q.makeMatchBoard(pool, mode, rng, 6);
+    const count = options.heavy ? (mode === 'double' ? 8 : 8) : (mode === 'double' ? 5 : 6);
+    const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, count) : Q.makeMatchBoard(pool, mode, rng, count);
     if (!board) return;
     matchBoard = { ...board, matched: new Set(), matchedMeaning: new Set(), matchedSound: new Set(), reviewed: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
     screen = 'matching';
@@ -2165,6 +2168,7 @@
           <span>词频 ${item.freqRank || '—'}</span>
           <span>${item.handoutPage ? `讲义 p.${item.handoutPage}` : '讲义未覆盖'}</span>
           <span>考试权重 ${item.priorityLabel === 'high' ? '高' : item.priorityLabel === 'mid' ? '中' : '低'}</span>
+          <span>FSRS ${ws.fsrs ? `${ws.fsrs.stability.toFixed(1)} 天稳定度` : '待复习'}</span>
         </div>
         <p class="drawer-note">${item.seed ? '这个词来自 72 词精讲种子，例句为原创考试语境。' : '这个词来自 2607 核心词库；词根、搭配、例句会按覆盖优先级逐步补齐。'}</p>
       </aside>`;
@@ -2635,7 +2639,9 @@
       todayRun = null;
       navTo('home');
     } else if (action === 'start-today') {
-      startToday();
+      startToday(false);
+    } else if (action === 'start-today-heavy') {
+      startToday(true);
     } else if (action === 'song-quiz') {
       startSongQuiz();
     } else if (action === 'start-matching') {

@@ -1368,6 +1368,34 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     return picked.slice(0, count);
   }
 
+  const FSRS_W = [0.4, 0.6, 2.4, 5.8, 4.93, 0.94, 0.86, 0.01, 1.49, 0.14, 0.94, 2.18, 0.05, 0.34, 1.26, 0.29, 2.61];
+
+  function fsrsUpdate(ws, correct, selfRating, now) {
+    const grade = !correct ? 1 : selfRating === 'fuzzy' ? 2 : selfRating === 'known' ? 4 : 3;
+    const prior = ws.fsrs || { stability: 0, difficulty: 0, last: now, reps: 0 };
+    let stability = prior.stability || 0;
+    let difficulty = prior.difficulty || 0;
+    const elapsed = Math.max(0, (now - (prior.last || now)) / DAY_MS);
+    if (!stability) {
+      stability = Math.max(FSRS_W[grade - 1], 0.1);
+      difficulty = Math.min(Math.max(FSRS_W[4] - FSRS_W[5] * (grade - 3), 1), 10);
+    } else {
+      const retrievability = Math.pow(1 + elapsed / (9 * stability), -1);
+      const nextDifficulty = Math.min(Math.max(FSRS_W[7] * FSRS_W[4] + (1 - FSRS_W[7]) * (difficulty - FSRS_W[6] * (grade - 3)), 1), 10);
+      let nextStability;
+      if (grade === 1) {
+        nextStability = FSRS_W[11] * Math.pow(difficulty, -FSRS_W[12]) * (Math.pow(stability + 1, FSRS_W[13]) - 1) * Math.exp((1 - retrievability) * FSRS_W[14]);
+      } else {
+        nextStability = stability * (1 + Math.exp(FSRS_W[8]) * (11 - difficulty) * Math.pow(stability, -FSRS_W[9]) * (Math.exp((1 - retrievability) * FSRS_W[10]) - 1) * (grade === 2 ? FSRS_W[15] : 1) * (grade === 4 ? FSRS_W[16] : 1));
+      }
+      stability = Math.max(0.1, nextStability);
+      difficulty = nextDifficulty;
+    }
+    const interval = Math.min(36500, Math.max(1, Math.round(stability * 9 * (1 / 0.9 - 1))));
+    ws.fsrs = { stability, difficulty, last: now, reps: (prior.reps || 0) + 1, interval };
+    return ws.fsrs;
+  }
+
   function review(state, id, correct, options = {}) {
     const now = options.now || Date.now();
     const type = options.type || 'mixed';
@@ -1406,6 +1434,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       }
     }
 
+    const fsrs = fsrsUpdate(ws, Boolean(correct), options.selfRating, now);
+    if (correct) ws.due = now + fsrs.interval * DAY_MS;
     if (options.selfRating) ws.selfRating = options.selfRating;
     state.words[id] = ws;
     state.history.total += 1;
@@ -1582,6 +1612,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     wordState,
     masteryScore,
     seedFromSweep,
+    fsrsUpdate,
     estimateVocabulary,
     diagnose,
     isMastered,
@@ -2746,6 +2777,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           <p class="lede">听音 → 词义 / 拼写。2607 个四级核心词按掌握度加权抽题，错词优先、按需 TTS；不做游戏，只做能每天打开的训练台。</p>
           <div class="hero-actions">
             <button class="primary big" data-action="start-today">开始今日测验 <span>→</span></button>
+            <button class="ghost" data-action="start-today-heavy">加量版 ×2</button>
             <button class="ghost" data-action="nav" data-screen="quick">速测 / 词汇量</button>
           </div>
           <div class="matching-strip">
@@ -3179,11 +3211,11 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     render();
   }
 
-  function startToday() {
-    todayRun = { stage: 1, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
+  function startToday(heavy = false) {
+    todayRun = { stage: 1, heavy, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
     const modes = ['en-zh', 'audio-en', 'audio-zh', 'double'];
     const index = new Date().getDate() % modes.length;
-    startMatching(modes[index], { today: true });
+    startMatching(modes[index], { today: true, heavy });
   }
 
   function todayMixedQuestions(count) {
@@ -3226,10 +3258,11 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
 
   function startTodayStage(stage) {
     if (!todayRun) return;
+    const heavy = Boolean(todayRun.heavy);
     let questions = [];
-    if (stage === 2) questions = todayMixedQuestions(5);
-    else if (stage === 3) questions = todaySongQuestions(5);
-    else if (stage === 4) questions = todayReviewQuestions(3);
+    if (stage === 2) questions = todayMixedQuestions(heavy ? 10 : 5);
+    else if (stage === 3) questions = todaySongQuestions(heavy ? 10 : 5);
+    else if (stage === 4) questions = todayReviewQuestions(heavy ? 6 : 3);
     if (!questions.length) {
       if (stage < 4) startTodayStage(stage + 1);
       else {
@@ -3286,7 +3319,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
 
   function startMatching(mode = 'en-zh', options = {}) {
     const pool = SRS.selectWords(ALL, state, Date.now(), 12, rng);
-    const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, 5) : Q.makeMatchBoard(pool, mode, rng, 6);
+    const count = options.heavy ? (mode === 'double' ? 8 : 8) : (mode === 'double' ? 5 : 6);
+    const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, count) : Q.makeMatchBoard(pool, mode, rng, count);
     if (!board) return;
     matchBoard = { ...board, matched: new Set(), matchedMeaning: new Set(), matchedSound: new Set(), reviewed: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
     screen = 'matching';
@@ -4168,6 +4202,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           <span>词频 ${item.freqRank || '—'}</span>
           <span>${item.handoutPage ? `讲义 p.${item.handoutPage}` : '讲义未覆盖'}</span>
           <span>考试权重 ${item.priorityLabel === 'high' ? '高' : item.priorityLabel === 'mid' ? '中' : '低'}</span>
+          <span>FSRS ${ws.fsrs ? `${ws.fsrs.stability.toFixed(1)} 天稳定度` : '待复习'}</span>
         </div>
         <p class="drawer-note">${item.seed ? '这个词来自 72 词精讲种子，例句为原创考试语境。' : '这个词来自 2607 核心词库；词根、搭配、例句会按覆盖优先级逐步补齐。'}</p>
       </aside>`;
@@ -4638,7 +4673,9 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       todayRun = null;
       navTo('home');
     } else if (action === 'start-today') {
-      startToday();
+      startToday(false);
+    } else if (action === 'start-today-heavy') {
+      startToday(true);
     } else if (action === 'song-quiz') {
       startSongQuiz();
     } else if (action === 'start-matching') {

@@ -150,6 +150,34 @@
     return picked.slice(0, count);
   }
 
+  const FSRS_W = [0.4, 0.6, 2.4, 5.8, 4.93, 0.94, 0.86, 0.01, 1.49, 0.14, 0.94, 2.18, 0.05, 0.34, 1.26, 0.29, 2.61];
+
+  function fsrsUpdate(ws, correct, selfRating, now) {
+    const grade = !correct ? 1 : selfRating === 'fuzzy' ? 2 : selfRating === 'known' ? 4 : 3;
+    const prior = ws.fsrs || { stability: 0, difficulty: 0, last: now, reps: 0 };
+    let stability = prior.stability || 0;
+    let difficulty = prior.difficulty || 0;
+    const elapsed = Math.max(0, (now - (prior.last || now)) / DAY_MS);
+    if (!stability) {
+      stability = Math.max(FSRS_W[grade - 1], 0.1);
+      difficulty = Math.min(Math.max(FSRS_W[4] - FSRS_W[5] * (grade - 3), 1), 10);
+    } else {
+      const retrievability = Math.pow(1 + elapsed / (9 * stability), -1);
+      const nextDifficulty = Math.min(Math.max(FSRS_W[7] * FSRS_W[4] + (1 - FSRS_W[7]) * (difficulty - FSRS_W[6] * (grade - 3)), 1), 10);
+      let nextStability;
+      if (grade === 1) {
+        nextStability = FSRS_W[11] * Math.pow(difficulty, -FSRS_W[12]) * (Math.pow(stability + 1, FSRS_W[13]) - 1) * Math.exp((1 - retrievability) * FSRS_W[14]);
+      } else {
+        nextStability = stability * (1 + Math.exp(FSRS_W[8]) * (11 - difficulty) * Math.pow(stability, -FSRS_W[9]) * (Math.exp((1 - retrievability) * FSRS_W[10]) - 1) * (grade === 2 ? FSRS_W[15] : 1) * (grade === 4 ? FSRS_W[16] : 1));
+      }
+      stability = Math.max(0.1, nextStability);
+      difficulty = nextDifficulty;
+    }
+    const interval = Math.min(36500, Math.max(1, Math.round(stability * 9 * (1 / 0.9 - 1))));
+    ws.fsrs = { stability, difficulty, last: now, reps: (prior.reps || 0) + 1, interval };
+    return ws.fsrs;
+  }
+
   function review(state, id, correct, options = {}) {
     const now = options.now || Date.now();
     const type = options.type || 'mixed';
@@ -188,6 +216,8 @@
       }
     }
 
+    const fsrs = fsrsUpdate(ws, Boolean(correct), options.selfRating, now);
+    if (correct) ws.due = now + fsrs.interval * DAY_MS;
     if (options.selfRating) ws.selfRating = options.selfRating;
     state.words[id] = ws;
     state.history.total += 1;
@@ -364,6 +394,7 @@
     wordState,
     masteryScore,
     seedFromSweep,
+    fsrsUpdate,
     estimateVocabulary,
     diagnose,
     isMastered,
