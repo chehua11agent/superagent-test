@@ -1148,3 +1148,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .double-board .match-card strong { font-size: 12px; }
 .double-board .match-card span { font-size: 9px; }
 @media (max-width: 660px) { .double-board { grid-template-columns: 1fr 1fr 1fr; gap: 5px; } .double-board .match-card { padding: 6px; min-height: 64px; } .double-board .match-card strong { font-size: 10px; } }
+
+.contrast-match-board { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 12px; }
+.contrast-match-board .match-card { min-height: 62px; }
+.contrast-match-board .match-card strong { font-size: 11px; line-height: 1.45; }
+@media (max-width: 660px) { .contrast-match-board { grid-template-columns: 1fr 1.5fr; gap: 5px; } .contrast-match-board .match-card { padding: 7px; } }

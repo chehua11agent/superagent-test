@@ -648,7 +648,7 @@
     return `
       <section class="section-head">
         <div><span class="eyebrow small">CONTRAST LAB</span><h2>近义辨析库</h2></div>
-        <span class="muted">${CONTRAST_GROUPS.length} 组近义词 · 集中对比 + 自测</span>
+        <div class="field-row"><button class="ghost" data-action="start-contrast-match">相近词配对</button><span class="muted">${CONTRAST_GROUPS.length} 组近义词 · 集中对比 + 自测</span></div>
       </section>
       <div class="library-toolbar">
         <input id="contrast-search" class="search-input" type="search" placeholder="搜一个词 / 中文意思 / 用法区别…" value="${esc(ui.contrastQuery)}" autocomplete="off" />
@@ -1218,6 +1218,64 @@
     render();
   }
 
+  function startContrastMatch() {
+    const groups = Q.shuffle(CONTRAST_GROUPS.filter((group) => group.coreCount >= 2), rng);
+    const board = Q.makeContrastMatchBoard(groups, rng, 5);
+    if (!board) { toast('暂时没有可配对的相近词。'); return; }
+    matchBoard = { ...board, matched: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, today: false };
+    screen = 'matching';
+    render();
+  }
+
+  function contrastMatchWord(id) {
+    if (!matchBoard || matchBoard.done) return;
+    matchBoard.selectedWord = matchBoard.selectedWord === id ? null : id;
+    render();
+  }
+
+  function contrastMatchDefinition(id) {
+    if (!matchBoard || matchBoard.done) return;
+    if (!matchBoard.selectedWord) { toast('先点左边一个词。'); return; }
+    if (id !== matchBoard.selectedWord) {
+      matchBoard.wrong += 1;
+      sfx('wrong');
+      toast('这个词义不对应，再试一次');
+      render();
+      return;
+    }
+    const pair = matchBoard.pairs.find((entry) => entry.id === id);
+    matchBoard.matched.add(id);
+    if (pair && pair.itemId) SRS.review(state, pair.itemId, true, { type: 'match' });
+    saveState();
+    sfx('correct');
+    matchBoard.selectedWord = null;
+    if (matchBoard.matched.size === matchBoard.pairs.length) {
+      matchBoard.done = true;
+      burstConfetti(16);
+    }
+    render();
+  }
+
+  function renderContrastMatch() {
+    const board = matchBoard;
+    if (board.done) {
+      const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
+      return `<section class="matching-screen">
+        <div class="quick-top"><span class="eyebrow small">CONTRAST MATCH</span><button class="ghost-btn small" data-action="matching-exit">回首页</button></div>
+        <div class="quick-summary"><span class="eyebrow small">相近词 · 词义配对</span><h2>全部配上了</h2><p>${board.pairs.length} 组，错 ${board.wrong} 次，用时 ${seconds} 秒；每个核心词记一次复习。</p><div class="field-row"><button class="primary" data-action="start-contrast-match">再来一局</button><button class="ghost" data-action="matching-exit">回首页</button></div></div>
+      </section>`;
+    }
+    return `<section class="matching-screen">
+      <div class="quick-top"><span class="eyebrow small">CONTRAST MATCH · 相近词</span><span class="muted">${board.matched.size} / ${board.pairs.length} 组</span><button class="ghost-btn small" data-action="matching-exit">退出</button></div>
+      <p class="matching-hint">先点英文词，再点它对应的“用法区别”；相近词靠区别配对，不靠位置。</p>
+      <div class="contrast-match-board">
+        <div class="double-column"><span class="double-head">英文词</span>${board.words.map((pair) => `<button class="match-card ${board.matched.has(pair.id) ? 'matched' : ''} ${board.selectedWord === pair.id ? 'selected' : ''}" data-action="contrast-match-word" data-id="${esc(pair.id)}" ${board.matched.has(pair.id) ? 'disabled' : ''}><strong>${esc(pair.word)}</strong><span>${esc(pair.group || '')}</span></button>`).join('')}</div>
+        <div class="double-column"><span class="double-head">用法区别</span>${board.definitions.map((pair) => `<button class="match-card ${board.matched.has(pair.id) ? 'matched' : ''}" data-action="contrast-match-def" data-id="${esc(pair.id)}" ${board.matched.has(pair.id) ? 'disabled' : ''}><strong>${esc(pair.definition)}</strong></button>`).join('')}</div>
+      </div>
+      <p class="matching-note">错 ${board.wrong} 次 · 点错会保留选择，再试另一个</p>
+    </section>`;
+  }
+
   function startToday(heavy = false) {
     todayRun = { stage: 1, heavy, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
     const modes = ['en-zh', 'audio-en', 'audio-zh', 'double'];
@@ -1434,6 +1492,7 @@
   function renderMatching() {
     if (!matchBoard) return '';
     if (matchBoard.mode === 'double') return renderDoubleMatching();
+    if (matchBoard.mode === 'contrast-match') return renderContrastMatch();
     const board = matchBoard;
     const modeLabel = { 'en-zh': '英文 ↔ 中文', 'audio-en': '语音 ↔ 英文', 'audio-zh': '语音 ↔ 中文', double: '英文 + 读音 + 中文' }[board.mode] || '连连看';
     if (board.done) {
@@ -1518,7 +1577,7 @@
       <article class="test-card"><span>01 · 抽样</span><h3>快测词汇量</h3><p>125 词分层抽样，估算词汇量并初始化 SRS；3–5 分钟。</p><button class="primary" data-action="sweep-start" data-mode="sample">开始 125 词</button></article>
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
       <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
-            <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button></div></article>
+            <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
       <article class="test-card test-card-wide"><span>04 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
     </div>`;
   }
@@ -2689,6 +2748,12 @@
       startToday(true);
     } else if (action === 'song-quiz') {
       startSongQuiz();
+    } else if (action === 'start-contrast-match') {
+      startContrastMatch();
+    } else if (action === 'contrast-match-word') {
+      contrastMatchWord(element.dataset.id);
+    } else if (action === 'contrast-match-def') {
+      contrastMatchDefinition(element.dataset.id);
     } else if (action === 'start-matching') {
       startMatching(element.dataset.mode || 'en-zh');
     } else if (action === 'double-word') {

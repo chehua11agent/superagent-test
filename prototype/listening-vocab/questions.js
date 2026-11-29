@@ -258,6 +258,25 @@
     };
   }
 
+  function makeContrastMatchBoard(groups, rng, count = 5) {
+    const candidates = [];
+    for (const group of groups || []) {
+      for (const word of group.words || []) {
+        if (word.definition && word.word && !candidates.some((entry) => entry.word === word.word)) {
+          candidates.push({ id: `${group.id}-${word.word}`, word: word.word, definition: word.definition, itemId: word.core ? word.word : null, group: group.description || '' });
+        }
+      }
+    }
+    const picked = shuffle(candidates, rng).slice(0, Math.min(count, candidates.length));
+    if (picked.length < 2) return null;
+    return {
+      mode: 'contrast-match',
+      pairs: picked,
+      words: shuffle(picked, rng),
+      definitions: shuffle(picked, rng)
+    };
+  }
+
   function makeDoubleMatchBoard(items, rng, count = 5) {
     if (!Array.isArray(items) || items.length < 2) return null;
     const picked = shuffle(items, rng).slice(0, Math.min(count, items.length));
@@ -392,6 +411,7 @@
     makeMatchQuestion,
     makeMatchBoard,
     makeDoubleMatchBoard,
+    makeContrastMatchBoard,
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,
