@@ -277,6 +277,66 @@
     };
   }
 
+  function editDistance(a, b) {
+    const left = a.toLowerCase();
+    const right = b.toLowerCase();
+    const dp = Array.from({ length: left.length + 1 }, (_, i) => [i]);
+    for (let j = 0; j <= right.length; j += 1) dp[0][j] = j;
+    for (let i = 1; i <= left.length; i += 1) {
+      for (let j = 1; j <= right.length; j += 1) {
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1));
+      }
+    }
+    return dp[left.length][right.length];
+  }
+
+  function makeLookalikeMeanings(item, pool, rng, count = 4) {
+    const target = item.word.toLowerCase();
+    const scored = [];
+    for (const other of pool) {
+      if (!other || other.id === item.id || !other.meaning) continue;
+      const word = other.word.toLowerCase();
+      if (word === target) continue;
+      const distance = editDistance(target, word);
+      if (distance > 4) continue;
+      if (Math.abs(word.length - target.length) > 3) continue;
+      const firstBonus = word[0] === target[0] ? -0.6 : 0;
+      const prefix = word.slice(0, 2) === target.slice(0, 2) ? -0.4 : 0;
+      scored.push({ word: other.word, meaning: other.meaning, score: distance + Math.abs(word.length - target.length) * 0.5 + firstBonus + prefix });
+    }
+    scored.sort((a, b) => a.score - b.score);
+    const chosen = [];
+    for (const entry of scored) {
+      if (chosen.some((item2) => item2.meaning === entry.meaning || item2.word === entry.word)) continue;
+      chosen.push(entry);
+      if (chosen.length >= count - 1) break;
+    }
+    if (chosen.length < count - 1) {
+      for (const other of shuffle(pool.filter((entry) => entry.id !== item.id && entry.meaning), rng)) {
+        if (chosen.length >= count - 1) break;
+        if (chosen.some((entry) => entry.meaning === other.meaning || entry.word === other.word)) continue;
+        chosen.push({ word: other.word, meaning: other.meaning, score: 99 });
+      }
+    }
+    const options = shuffle([{ text: item.meaning, correct: true, word: item.word }, ...chosen.map((entry) => ({ text: entry.meaning, correct: false, word: entry.word }))], rng);
+    return { options, lookalikes: chosen.map((entry) => entry.word) };
+  }
+
+  function makeLookalikeQuestion(item, pool, rng) {
+    const { options, lookalikes } = makeLookalikeMeanings(item, pool, rng, 4);
+    return {
+      type: 'lookalike',
+      title: '形近词选义',
+      prompt: `选出 ${item.word} 的正确意思`,
+      item,
+      options,
+      lookalikes,
+      answer: item.meaning,
+      audio: item.word,
+      explanation: `${item.word} — ${item.meaning}；形近词：${lookalikes.join(' / ')}`
+    };
+  }
+
   function makeWordFormQuestion(family, rng) {
     const example = family && family.formExample;
     if (!example || !example.sentence) return null;
@@ -431,6 +491,8 @@
     makeDoubleMatchBoard,
     makeContrastMatchBoard,
     makeWordFormQuestion,
+    makeLookalikeQuestion,
+    makeLookalikeMeanings,
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,
