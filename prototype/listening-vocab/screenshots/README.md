@@ -45,6 +45,7 @@
 | `after-family-question-1440.png` | 词族/词形题：从同族词里选目标词义 |
 | `after-contrast-1440.png` | 近义辨析库：632 组，集中对比用法与例句 |
 | `after-contrast-question-1440.png` | 近义辨析题：例句填空选词 |
+| `after-culture-detail-1440.png` | 详情：流行文化联想（gear ↔ Metal Gear） |
 | `after-library-1440.png` | 2607 词库 |
 | `after-settings-sync-1440.png` | 设置页：导出/导入进度文件、生成/导入同步码 |
 | `after-home-390.png` | After 移动端首页 |

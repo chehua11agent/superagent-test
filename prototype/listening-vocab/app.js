@@ -39,6 +39,7 @@
       familyId: entry.fam || null,
       examPriority: entry.ep ?? 0.5,
       priorityLabel: entry.pl || 'mid',
+      culture: entry.cul || null,
       visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
       visualTier: entry.tier,
       root: null,
@@ -185,6 +186,7 @@
   let screen = 'home';
   let session = null;
   let detailId = null;
+  let detailOrigin = 'library';
   let voices = [];
   let rng = Q.mulberry32(Date.now() % 0xffffff);
   let toastTimer = null;
@@ -494,6 +496,21 @@
     screen = 'session';
     render();
     queueAutoPlay();
+  }
+
+  function cultureFor(item) {
+    return item.culture || (DATA.culture && DATA.culture[item.id]) || null;
+  }
+
+  function cultureBlock(item, compact = false) {
+    const culture = cultureFor(item);
+    if (!culture || !culture.hooks || !culture.hooks.length) return '';
+    const hooks = compact ? culture.hooks.slice(0, 1) : culture.hooks;
+    return `<div class="culture-box ${compact ? 'culture-compact' : ''}">
+      <div class="culture-head"><span>流行文化联想</span>${(culture.tags || []).map((tag) => `<em>${esc(tag)}</em>`).join('')}</div>
+      ${hooks.map((hook) => `<div class="culture-hook"><strong>${esc(hook.title)}</strong><p>${esc(hook.text)}</p></div>`).join('')}
+      ${compact ? '' : '<p class="culture-note">这是帮助记忆的联想，不是词源或考试定义。</p>'}
+    </div>`;
   }
 
   function visualBadge(item) {
@@ -1046,8 +1063,38 @@
     return session ? session.questions[session.index] : null;
   }
 
+  function cloneSnapshot(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function pushSessionSnapshot() {
+    if (!session) return;
+    if (!Array.isArray(session.snapshots)) session.snapshots = [];
+    const shell = { ...session, snapshots: [] };
+    session.snapshots.push({ session: cloneSnapshot(shell), state: cloneSnapshot(state) });
+    if (session.snapshots.length > 40) session.snapshots.shift();
+  }
+
+  function sessionBack() {
+    if (!session) return;
+    const snapshots = Array.isArray(session.snapshots) ? session.snapshots : [];
+    if (!snapshots.length) {
+      session = null;
+      navTo('home');
+      return;
+    }
+    const snapshot = snapshots.pop();
+    session = snapshot.session;
+    session.snapshots = snapshots;
+    state = snapshot.state;
+    saveState();
+    render();
+    toast('已撤销上一题');
+  }
+
   function recordAnswer(question, correct, extra = {}) {
     if (!session || session.current.answered) return;
+    pushSessionSnapshot();
     session.current.answered = true;
     session.current.chosenText = extra.chosenText || '';
     session.answered += 1;
@@ -1073,6 +1120,7 @@
 
   function recordSelfRating(question, value) {
     if (!session || session.current.answered) return;
+    pushSessionSnapshot();
     const correct = value !== 'unknown';
     const targets = [question.item];
     session.current.answered = true;
@@ -1181,6 +1229,7 @@
         <div class="session-meta">
           <span>${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}</span>
           <span>✓ ${session.correct}</span>
+          <button class="ghost-btn small" data-action="session-back">↩ 上一题</button>
           <button class="ghost-btn small" data-action="exit-session">退出</button>
         </div>
       </section>
@@ -1242,6 +1291,7 @@
         </div>
         ${!correct && chosenText && chosenText !== item.meaning ? `<p class="feedback-choice">你选的是「${esc(chosenText)}」——和正确答案混了。</p>` : ''}
         ${item.visual && item.visual.kind !== 'abstract' ? `<div class="feedback-visual">${visualTile(item)}</div>` : ''}
+        ${cultureBlock(item, true)}
         ${contrastBlock(item, true)}
         ${familyBlock(item, true)}
         ${focusBlock(item, true)}
@@ -1449,6 +1499,7 @@
       if (ui.libraryFilter === 'handout' && !item.handoutPage) return false;
       if (ui.libraryFilter === 'family' && !familyFor(item)) return false;
       if (ui.libraryFilter === 'high' && item.examPriority < 0.75) return false;
+      if (ui.libraryFilter === 'culture' && !cultureFor(item)) return false;
       if (ui.libraryFilter === 'visual' && item.visual.kind === 'abstract') return false;
       if (ui.libraryFilter === 'weak' && !((ws.wrong || 0) > 0)) return false;
       if (ui.libraryFilter === 'unseen' && ws.seen) return false;
@@ -1462,7 +1513,8 @@
         ...(item.synonyms || []),
         ...(item.examples || []).map((example) => `${example.en} ${example.zh}`),
         focusSearchText(item),
-        familyFor(item) ? `${familyFor(item).title} ${familyFor(item).note} ${familyFor(item).members.map((m) => `${m.word} ${m.pos} ${m.meaning}`).join(' ')}` : ''
+        familyFor(item) ? `${familyFor(item).title} ${familyFor(item).note} ${familyFor(item).members.map((m) => `${m.word} ${m.pos} ${m.meaning}`).join(' ')}` : '',
+        cultureFor(item) ? `${cultureFor(item).tags.join(' ')} ${cultureFor(item).hooks.map((hook) => `${hook.title} ${hook.text}`).join(' ')}` : ''
       ].filter(Boolean).join(' ').toLowerCase().includes(query);
     });
   }
@@ -1476,7 +1528,7 @@
       <div class="library-toolbar">
         <input id="library-search" class="search-input" type="search" placeholder="搜单词 / 释义 / 搭配 / 辨析…" value="${esc(ui.libraryQuery)}" autocomplete="off" />
         <div class="filter-chips">
-          ${[['all', '全部'], ['high', '高频'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['family', '词族'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
+          ${[['all', '全部'], ['high', '高频'], ['seed', '精讲 72'], ['focus', '辨析/精讲'], ['family', '词族'], ['culture', '文化联想'], ['handout', '讲义覆盖'], ['visual', '可配图'], ['weak', '薄弱'], ['unseen', '未学']].map(([value, label]) => `<button class="chip ${ui.libraryFilter === value ? 'active' : ''}" data-action="library-filter" data-filter="${value}">${label}</button>`).join('')}
         </div>
       </div>
       <div id="library-list">${renderLibraryListHtml()}</div>`;
@@ -1507,6 +1559,7 @@
     return `
       <div class="drawer-backdrop" data-action="close-detail"></div>
       <aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(item.word)} 详情">
+        <button class="drawer-back" data-action="close-detail" aria-label="返回">← 返回</button>
         <button class="drawer-close" data-action="close-detail" aria-label="关闭">×</button>
         <div class="drawer-top">
           <span class="badge ${item.seed ? 'badge-seed' : 'badge-muted'}">${item.seed ? '精讲种子' : '核心词库'}</span>
@@ -1523,6 +1576,7 @@
         </div>
         ${mistakeCount(item) >= 2 ? `<div class="review-warning">这个词你已经错了 ${mistakeCount(item)} 次，重点看下面。</div>` : ''}
         ${visualTile(item)}
+        ${cultureBlock(item)}
         ${contrastBlock(item)}
         ${familyBlock(item)}
         ${focusBlock(item)}
@@ -1767,6 +1821,7 @@
   function navTo(next) {
     screen = next;
     detailId = null;
+    detailOrigin = 'library';
     render();
   }
 
@@ -1969,11 +2024,14 @@
       pairMeaning(element.dataset.pair);
     } else if (action === 'self-rate') {
       selfRate(element.dataset.value);
+    } else if (action === 'session-back') {
+      sessionBack();
     } else if (action === 'next') {
       nextQuestion();
     } else if (action === 'exit-session') {
       finishEarly();
     } else if (action === 'open-detail') {
+      if (screen !== 'library') detailOrigin = screen;
       screen = 'library';
       detailId = element.dataset.id;
       render();
@@ -1982,7 +2040,13 @@
       render();
     } else if (action === 'close-detail') {
       detailId = null;
-      render();
+      if (detailOrigin !== 'library') {
+        const next = detailOrigin;
+        detailOrigin = 'library';
+        navTo(next);
+      } else {
+        render();
+      }
     } else if (action === 'library-filter') {
       ui.libraryFilter = element.dataset.filter;
       ui.libraryLimit = 80;

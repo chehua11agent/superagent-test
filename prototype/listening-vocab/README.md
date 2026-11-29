@@ -111,6 +111,18 @@ http://127.0.0.1:8080/prototype/listening-vocab/?demo=1
 - 易混词组的 `memory` 显示为「邪门记忆」，例如 aboard/abroad、adapt/adopt、altitude/attitude。
 - `focus.json` 新增 7 条单词语义/拼写记忆卡（achievement、behave、compass、cargo、dorm、absorb、accountant），共 18 条；详情/反馈可见。
 
+## 撤回 / 返回
+
+- 训练中「↩ 上一题」会撤销上一次作答（包括 SRS 记录和统计），回到上一题；没有可撤销时回首页。
+- 从辨析/词族/掌握度点进词库详情，抽屉左上角「← 返回」会回到来源页，不再只回词库。
+- 词库内部打开的详情，关闭仍回词库。
+
+## 流行文化联想
+
+- `data/cet4-listening/culture.json` 收录 23 个词的游戏/音乐/影视/科技联想，如 gear ↔ Metal Gear、alternative ↔ alternative rock、underground ↔ 地下音乐、harness ↔ DSH Harness。
+- 词库可筛「文化联想」；详情/反馈显示「流行文化联想」块；搜索可搜到联想标题和文本。
+- 这些是记忆钩子，不是词源或考试定义；不把歌词/台词长段搬进来。
+
 ## 数据记录与同步
 
 - 进度默认存在当前浏览器的 `localStorage`：同一台设备同一个浏览器会自动保留；手机和电脑是两份独立数据。

@@ -287,6 +287,12 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
   }
 });
 
+test('流行文化联想：23 个词，全部在 2607 核心词内', () => {
+  assert.equal(Object.keys(wordsDoc.culture).length, 23);
+  const ids = new Set(wordsDoc.words.map((word) => word.id));
+  for (const key of Object.keys(wordsDoc.culture)) assert.ok(ids.has(key), key);
+});
+
 test('近义辨析：632 组，题目的正确答案属于核心词', () => {
   assert.equal(wordsDoc.contrast.groups.length, 632);
   const group = wordsDoc.contrast.groups.find((entry) => entry.coreCount >= 3 && entry.words.some((word) => word.example));

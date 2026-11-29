@@ -17,6 +17,7 @@
 | `focus.json` | 易混词辨析（11 组）+ 重点讲解（11 条） |
 | `families.json` | 16 组词族 / 词形（62 个词，含核心词与少量基础/派生词） |
 | `contrast.json` | 632 组近义辨析（ECDICT resemble 过滤，含中文用法区别） |
+| `culture.json` | 23 个词的流行文化联想（游戏/音乐/影视/科技；编辑内容，不是词源） |
 | `handout-map.json` | 讲义 OCR 的词头 → 书页页码索引（1987/2607，76.2%）；不含原书释义 |
 | `source/ecdict-core.json` | 从 ECDICT 抽取的 2607 词基础字段（MIT） |
 | `source/wordroots.json` | ECDICT `wordroot` 子集 |
@@ -84,6 +85,7 @@
 | `priorityLabel` | `high` / `mid` / `low`，对应高频/中频/低频 |
 | `family` | 该词所属的词族 id/title；没有为 `null` |
 | `contrast` | 词库级的 632 组近义辨析；每组含词、词性、释义、用法区别、可选例句 |
+| `culture` | 每个词的流行文化联想 tags/hooks；没有为 `null` |
 
 ## 重建
 
