@@ -1518,6 +1518,285 @@
       ]
     }
   },
+  "playlists": [
+    {
+      "id": "qq-9814799541",
+      "platform": "qq",
+      "url": "https://y.qq.com/n/ryqq/playlist/9814799541",
+      "title": "新建歌单4",
+      "owner": "车华",
+      "songs": [
+        {
+          "title": "Upside Down",
+          "artist": "Diana Ross",
+          "mid": "0043RtW347ZZnU",
+          "url": "https://y.qq.com/n/ryqq/songDetail/0043RtW347ZZnU",
+          "words": [
+            "appeal",
+            "aware",
+            "charm",
+            "cherish",
+            "collection"
+          ]
+        },
+        {
+          "title": "I Just Called To Say I Love You",
+          "artist": "Stevie Wonder",
+          "mid": "004g8Iy43AbveP",
+          "url": "https://y.qq.com/n/ryqq/songDetail/004g8Iy43AbveP",
+          "words": [
+            "bloom",
+            "breeze",
+            "candy",
+            "tender"
+          ]
+        },
+        {
+          "title": "Superfly Sister",
+          "artist": "Michael Jackson",
+          "mid": "003mXiea0ZlK0V",
+          "url": "https://y.qq.com/n/ryqq/songDetail/003mXiea0ZlK0V",
+          "words": [
+            "damn",
+            "float",
+            "glue",
+            "holy",
+            "loose",
+            "married",
+            "mercy",
+            "slam",
+            "wrap"
+          ]
+        },
+        {
+          "title": "Try a Little Tenderness",
+          "artist": "Otis Redding",
+          "mid": "003werDs3U3bwJ",
+          "url": "https://y.qq.com/n/ryqq/songDetail/003werDs3U3bwJ",
+          "words": [
+            "bare",
+            "lord",
+            "original",
+            "possess",
+            "rub",
+            "series",
+            "squeeze"
+          ]
+        },
+        {
+          "title": "One In A Million",
+          "artist": "Aaliyah",
+          "mid": "003pQ36k2wBH08",
+          "url": "https://y.qq.com/n/ryqq/songDetail/003pQ36k2wBH08",
+          "words": [
+            "anyway",
+            "crush",
+            "deny",
+            "personality"
+          ]
+        },
+        {
+          "title": "The Most Beautiful Girl In the World",
+          "artist": "Prince",
+          "mid": "0026ojiW00f55U",
+          "url": "https://y.qq.com/n/ryqq/songDetail/0026ojiW00f55U",
+          "words": [
+            "allow",
+            "honey"
+          ]
+        },
+        {
+          "title": "The Ballad of Dorothy Parker",
+          "artist": "Prince",
+          "mid": "002QWycv2lWeYf",
+          "url": "https://y.qq.com/n/ryqq/songDetail/002QWycv2lWeYf",
+          "words": [
+            "bubble",
+            "curse",
+            "instead",
+            "pants",
+            "shift",
+            "stuff",
+            "violent",
+            "wit"
+          ]
+        },
+        {
+          "title": "If I Was Your Girlfriend",
+          "artist": "Prince",
+          "mid": "001W8lTO4OHzfs",
+          "url": "https://y.qq.com/n/ryqq/songDetail/001W8lTO4OHzfs",
+          "words": [
+            "being",
+            "helpless",
+            "naked",
+            "ounce",
+            "stare",
+            "swear"
+          ]
+        },
+        {
+          "title": "Big Yellow Taxi",
+          "artist": "Joni Mitchell",
+          "mid": "0022WwDC0oy12A",
+          "url": "https://y.qq.com/n/ryqq/songDetail/0022WwDC0oy12A",
+          "words": [
+            "museum",
+            "screen",
+            "slam",
+            "spot"
+          ]
+        },
+        {
+          "title": "Ex-Factor",
+          "artist": "Ms. Lauryn Hill",
+          "mid": "004LJdkD2Wmomq",
+          "url": "https://y.qq.com/n/ryqq/songDetail/004LJdkD2Wmomq",
+          "words": [
+            "factor",
+            "painful",
+            "pretend",
+            "scream"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ne-75182300",
+      "platform": "netease",
+      "url": "https://music.163.com/#/playlist?id=75182300",
+      "title": "评论过万的英文歌与潜力股",
+      "owner": "网易云音乐",
+      "songs": [
+        {
+          "title": "See You Again",
+          "artist": "Wiz Khalifa/Charlie Puth",
+          "id": 30953009,
+          "url": "https://music.163.com/#/song?id=30953009",
+          "words": [
+            "bond",
+            "conductor",
+            "damn",
+            "frank",
+            "string",
+            "switch"
+          ]
+        },
+        {
+          "title": "Five Hundred Miles",
+          "artist": "Justin Timberlake/Carey Mulligan/Stark Sands",
+          "id": 27759600,
+          "url": "https://music.163.com/#/song?id=27759600",
+          "words": [
+            "lord",
+            "whistle"
+          ]
+        },
+        {
+          "title": "Uptown Funk",
+          "artist": "Mark Ronson/Bruno Mars",
+          "id": 29722263,
+          "url": "https://music.163.com/#/song?id=29722263",
+          "words": [
+            "additional",
+            "band",
+            "damn",
+            "dragon",
+            "drum",
+            "engineering",
+            "fireman",
+            "guy",
+            "jar",
+            "liquor",
+            "retire",
+            "royal",
+            "saint",
+            "spot",
+            "stretch",
+            "trumpet"
+          ]
+        },
+        {
+          "title": "Counting Stars",
+          "artist": "OneRepublic",
+          "id": 26060065,
+          "url": "https://music.163.com/#/song?id=26060065",
+          "words": [
+            "bold",
+            "learned",
+            "swing"
+          ]
+        },
+        {
+          "title": "Viva La Vida",
+          "artist": "Coldplay",
+          "id": 3986017,
+          "url": "https://music.163.com/#/song?id=3986017",
+          "words": [
+            "champion",
+            "crowd",
+            "guy",
+            "saint",
+            "shield",
+            "string",
+            "sword",
+            "wicked"
+          ]
+        },
+        {
+          "title": "What Do You Mean?",
+          "artist": "Justin Bieber",
+          "id": 34228719,
+          "url": "https://music.163.com/#/song?id=34228719",
+          "words": [
+            "argue",
+            "compromise"
+          ]
+        },
+        {
+          "title": "What Are Words",
+          "artist": "Chris Medina",
+          "id": 1210496,
+          "url": "https://music.163.com/#/song?id=1210496",
+          "words": [
+            "guy",
+            "single",
+            "whisper"
+          ]
+        },
+        {
+          "title": "Traveling Light",
+          "artist": "Joel Hanson/Sara Groves",
+          "id": 1491585,
+          "url": "https://music.163.com/#/song?id=1491585",
+          "words": [
+            "crossing",
+            "leading"
+          ]
+        },
+        {
+          "title": "Let Her Go",
+          "artist": "Passenger",
+          "id": 18161816,
+          "url": "https://music.163.com/#/song?id=18161816",
+          "words": [
+            "dive",
+            "missing"
+          ]
+        },
+        {
+          "title": "Sugar",
+          "artist": "Maroon 5",
+          "id": 29019227,
+          "url": "https://music.163.com/#/song?id=29019227",
+          "words": [
+            "sympathy",
+            "unless"
+          ]
+        }
+      ]
+    }
+  ],
   "handout": {
     "source": "四级英语核心词 艾宾浩斯抗遗忘打卡（刘晓艳主编，开明出版社，2025）",
     "matchedCore": 1987,
