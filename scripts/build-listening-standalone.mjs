@@ -14,6 +14,7 @@ const scripts = {
   'data.js': await readFile(join(DIR, 'data.js'), 'utf8'),
   'srs.js': await readFile(join(DIR, 'srs.js'), 'utf8'),
   'questions.js': await readFile(join(DIR, 'questions.js'), 'utf8'),
+  'kokoro-loader.js': await readFile(join(DIR, 'kokoro-loader.js'), 'utf8'),
   'app.js': await readFile(join(DIR, 'app.js'), 'utf8')
 };
 
