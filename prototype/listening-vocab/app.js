@@ -1203,6 +1203,22 @@
     }
   }
 
+  function startFormDrill() {
+    const families = FAMILIES.filter((family) => family.formExample);
+    const questions = Q.shuffle(families, rng).slice(0, 10).map((family) => {
+      const question = Q.makeWordFormQuestion(family, rng);
+      if (!question) return null;
+      const item = INDEX.byId.get(question.itemWord) || INDEX.byId.get(family.base) || INDEX.byId.get(family.members[0].word);
+      if (!item) return null;
+      question.item = item;
+      return question;
+    }).filter(Boolean);
+    if (!questions.length) { toast('暂时没有词形题。'); return; }
+    session = { mode: 'form', packId: null, questions, index: 0, correct: 0, answered: 0, wrongWords: new Map(), done: false, startedAt: Date.now(), snapshots: [], current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null } };
+    screen = 'session';
+    render();
+  }
+
   function startSongQuiz() {
     if (!SONG_CANDIDATES.length) {
       toast('还没有带歌词片段的歌曲。');
@@ -1583,7 +1599,7 @@
   function renderCustomTest() {
     const types = [
       ['meaning', '听音选义'], ['word', '听音选词'], ['spelling', '拼写'], ['order', '句子排序'],
-      ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['song', '歌词填空']
+      ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['form', '词形填空'], ['song', '歌词填空']
     ];
     const warmups = [['none', '不热身'], ['en-zh', '英文 ↔ 中文'], ['audio-en', '语音 ↔ 英文'], ['audio-zh', '语音 ↔ 中文'], ['double', '双连线：英文+读音+中文'], ['contrast-match', '相近词配对']];
     return `<section class="section-head"><div><span class="eyebrow small">CUSTOM TEST</span><h2>自定义测验</h2></div><span class="muted">选题型 / 题量 / 热身，一次配好</span></section>
@@ -1613,7 +1629,14 @@
       const item = pool[index % pool.length];
       const type = typeList[index % typeList.length];
       let question = null;
-      if (type === 'song') {
+      if (type === 'form') {
+        const family = FAMILIES[index % Math.max(1, FAMILIES.length)];
+        question = Q.makeWordFormQuestion(family, rng);
+        if (question) {
+          const core = INDEX.byId.get(question.itemWord) || INDEX.byId.get(family.base) || INDEX.byId.get(family.members[0].word);
+          question.item = core;
+        }
+      } else if (type === 'song') {
         const candidate = SONG_CANDIDATES.length ? SONG_CANDIDATES[Math.floor(rng() * SONG_CANDIDATES.length)] : null;
         question = candidate ? Q.makeSongQuestion(candidate, ALL, rng) : null;
       } else {
@@ -1652,8 +1675,9 @@
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
       <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
             <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
-      <article class="test-card test-card-wide"><span>04 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
-      <article class="test-card test-card-wide"><span>05 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>04 · 词形</span><h3>词形填空</h3><p>看句子判断该用哪个形式：ability / able / enable / disable 这种。</p><button class="primary" data-action="start-form-drill">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>05 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
+      <article class="test-card test-card-wide"><span>06 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
     </div>`;
   }
 
@@ -1976,7 +2000,7 @@
         </div>
         ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
         <p class="q-prompt">${esc(question.prompt)}</p>
-        ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' || question.type === 'cloze' ? '' : `
+        ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' || question.type === 'cloze' || question.type === 'form' ? '' : `
           <div class="audio-zone">
             <button class="audio-btn" data-action="play" aria-label="播放发音">
               <span class="audio-pulse"></span>
@@ -2224,7 +2248,7 @@
   }
 
   function typeLabel(type) {
-    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', cloze: '选词填空', dictation: '听写句子', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
+    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', cloze: '选词填空', dictation: '听写句子', form: '词形填空', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
   }
 
   function filteredLibrary() {
@@ -2843,6 +2867,8 @@
       startToday(false);
     } else if (action === 'start-today-heavy') {
       startToday(true);
+    } else if (action === 'start-form-drill') {
+      startFormDrill();
     } else if (action === 'song-quiz') {
       startSongQuiz();
     } else if (action === 'start-contrast-match') {
