@@ -813,7 +813,7 @@
           <details class="advanced">
             <summary>专项训练</summary>
             <div class="type-chips">
-              ${['meaning', 'word', 'spelling', 'order', 'synonym', 'match', 'see'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', match: '连线', see: '看义' })[mode]}</button>`).join('')}
+              ${['meaning', 'word', 'spelling', 'order', 'synonym', 'cloze', 'dictation', 'match'].map((mode) => `<button class="chip" data-action="start" data-mode="${mode}">${({ meaning: '选义', word: '选词', spelling: '拼写', order: '排序', synonym: '同义', cloze: '填空', dictation: '听写', match: '连线' })[mode]}</button>`).join('')}
             </div>
           </details>
         </div>
@@ -851,7 +851,7 @@
 
   function typePlan(mode) {
     if (mode === 'mix') {
-      return ['see', 'meaning', 'word', 'spelling', 'meaning', 'order', 'synonym', 'word', 'spelling', 'meaning', 'match', 'word', 'order', 'meaning', 'see'];
+      return ['meaning', 'word', 'cloze', 'spelling', 'order', 'synonym', 'dictation', 'match', 'word', 'meaning', 'cloze', 'dictation', 'synonym', 'order', 'meaning'];
     }
     return Array.from({ length: 15 }, () => mode);
   }
@@ -1029,7 +1029,7 @@
     }
     if (questions.length < 10) {
       const fill = SRS.selectWords(ALL, state, Date.now(), 10, rng);
-      const types = ['meaning', 'word', 'spelling', 'order', 'synonym', 'see'];
+      const types = ['meaning', 'cloze', 'spelling', 'dictation', 'synonym', 'word'];
       let index = 0;
       while (questions.length < 10 && fill.length) {
         const item = fill[index % fill.length];
@@ -1671,6 +1671,14 @@
           </div>`}`;
     } else if (question.type === 'match') {
       body = renderMatch(question, current);
+    } else if (question.type === 'dictation') {
+      body = `
+        <div class="spell-wrap">
+          <label class="spell-label">听写整句；提示：<strong>${esc(question.hint)}</strong></label>
+          <textarea id="dictation-input" class="spell-input dictation-input" rows="2" placeholder="输入你听到的完整句子" ${answered ? 'disabled' : ''}>${answered ? esc(current.answerValue || '') : ''}</textarea>
+          <div class="field-row"><button class="primary" data-action="check-dictation" ${answered ? 'disabled' : ''}>检查</button></div>
+          <p class="spell-note">不要求标点大小写，按词序和拼写判分。</p>
+        </div>`;
     } else if (question.type === 'spelling') {
       body = `
         <div class="spell-wrap">
@@ -1728,7 +1736,7 @@
         </div>
         ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
         <p class="q-prompt">${esc(question.prompt)}</p>
-        ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' ? '' : `
+        ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' || question.type === 'cloze' ? '' : `
           <div class="audio-zone">
             <button class="audio-btn" data-action="play" aria-label="播放发音">
               <span class="audio-pulse"></span>
@@ -1736,7 +1744,7 @@
               <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </button>
             <div class="audio-meta">
-              <strong>${question.type === 'order' || question.type === 'synonym' ? '听整句' : '听发音'}</strong>
+              <strong>${question.type === 'order' || question.type === 'synonym' || question.type === 'dictation' ? '听整句' : '听发音'}</strong>
               <span>点击播放 · 可切 0.7× 慢速</span>
             </div>
             <button class="ghost-btn small" data-action="play-slow">0.7×</button>
@@ -1976,7 +1984,7 @@
   }
 
   function typeLabel(type) {
-    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
+    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', cloze: '选词填空', dictation: '听写句子', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
   }
 
   function filteredLibrary() {
@@ -2350,6 +2358,16 @@
     recordAnswer(question, option.correct, { chosenId: option.itemId, chosenText: option.text });
   }
 
+  function checkDictation() {
+    if (!session || session.current.answered) return;
+    const question = currentQuestion();
+    const input = document.getElementById('dictation-input');
+    if (!question || !input) return;
+    const value = input.value;
+    session.current.answerValue = value;
+    recordAnswer(question, Q.spellingMatches(value, question.answer), { chosenText: value });
+  }
+
   function checkSpelling() {
     if (!session || session.current.answered) return;
     const question = currentQuestion();
@@ -2599,6 +2617,8 @@
       playExample(element.dataset.id);
     } else if (action === 'choose') {
       chooseOption(Number(element.dataset.index));
+    } else if (action === 'check-dictation') {
+      checkDictation();
     } else if (action === 'check-spelling') {
       checkSpelling();
     } else if (action === 'order-add') {

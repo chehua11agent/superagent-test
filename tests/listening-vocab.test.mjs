@@ -348,6 +348,19 @@ test('近义辨析：632 组，题目的正确答案属于核心词', () => {
   assert.ok(target && target.core, 'target should be a core word');
 });
 
+test('听写/选词填空：有例句才能出题，答案正确', () => {
+  const seed = wordsDoc.words.find((word) => word.seed && word.examples && word.examples[0]);
+  const dictation = Q.makeDictationQuestion(seed, Q.mulberry32(8));
+  assert.ok(dictation);
+  assert.equal(dictation.type, 'dictation');
+  assert.equal(Q.spellingMatches(seed.examples[0].en, dictation.answer), true);
+  const cloze = Q.makeClozeQuestion(seed, wordsDoc.words, Q.mulberry32(9));
+  assert.ok(cloze);
+  assert.equal(cloze.type, 'cloze');
+  assert.ok(cloze.prompt.includes('____'));
+  assert.equal(cloze.options.filter((option) => option.correct).length, 1);
+});
+
 test('题集覆盖 7 种题型所需的数据', () => {
   const all = DATA.packs.flatMap((pack) => pack.words);
   assert.ok(all.some((word) => word.examples && word.examples[0]));

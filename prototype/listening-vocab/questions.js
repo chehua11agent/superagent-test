@@ -169,6 +169,39 @@
     };
   }
 
+  function makeDictationQuestion(item, rng) {
+    const example = item.examples && item.examples[0];
+    if (!example || !example.en) return null;
+    return {
+      type: 'dictation',
+      title: '听写句子',
+      prompt: '听整句，输入你听到的完整句子',
+      item,
+      audio: example.en,
+      answer: example.en,
+      hint: example.zh || item.meaning,
+      explanation: `${example.en} — ${example.zh || item.meaning}`
+    };
+  }
+
+  function makeClozeQuestion(item, pool, rng) {
+    const example = item.examples && item.examples[0];
+    if (!example || !example.en) return null;
+    const escaped = String(item.word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const sentence = String(example.en).replace(new RegExp(`\\b${escaped}\\b`, 'i'), '____');
+    if (!sentence.includes('____')) return null;
+    const candidates = sameBandPool(item, pool).filter((candidate) => candidate.meaning && candidate.meaning !== item.meaning);
+    return {
+      type: 'cloze',
+      title: '选词填空',
+      prompt: `选词填空：${sentence}`,
+      item,
+      sentence,
+      options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
+      explanation: `${example.en} — ${example.zh || item.meaning}`
+    };
+  }
+
   function makeSongQuestion(candidate, pool, rng) {
     if (!candidate || !candidate.item || !candidate.song || !candidate.line) return null;
     const word = candidate.item.word;
@@ -308,6 +341,10 @@
         return makeWordQuestion(item, pool, rng);
       case 'spelling':
         return makeSpellingQuestion(item);
+      case 'dictation':
+        return makeDictationQuestion(item, rng);
+      case 'cloze':
+        return makeClozeQuestion(item, pool, rng);
       case 'order':
         return makeOrderQuestion(item, rng);
       case 'synonym':
@@ -328,6 +365,8 @@
     makeMeaningQuestion,
     makeWordQuestion,
     makeSpellingQuestion,
+    makeDictationQuestion,
+    makeClozeQuestion,
     makeOrderQuestion,
     makeSynonymQuestion,
     makeMatchQuestion,
