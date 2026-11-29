@@ -54,6 +54,7 @@
         sfx: true,
         motion: true,
         onlineTts: true,
+        systemTtsFallback: false,
         newPerDay: 20
       }
     };
