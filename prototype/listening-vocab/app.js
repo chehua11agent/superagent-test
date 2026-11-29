@@ -707,6 +707,11 @@
     queueAutoPlay();
   }
 
+  function hoverifyPhrase(text) {
+    const raw = String(text == null ? '' : text);
+    return `<span class="dict-term dict-phrase" data-phrase="${esc(raw)}">${esc(raw)}</span>`;
+  }
+
   function cultureFor(item) {
     return item.culture || (DATA.culture && DATA.culture[item.id]) || null;
   }
@@ -754,7 +759,7 @@
       ? `<div class="dna-line"><span>词根</span><strong>${esc(item.root.form || '')}</strong><p>${esc(item.root.note || item.root.meaning || '')}</p></div>`
       : '';
     const collocations = item.collocations && item.collocations.length
-      ? `<div class="dna-line"><span>搭配</span><div class="chips">${item.collocations.map((c) => `<em>${hoverify(c)}</em>`).join('')}</div></div>`
+      ? `<div class="dna-line"><span>搭配</span><div class="chips">${item.collocations.map((c) => `<em>${hoverifyPhrase(c)}</em>`).join('')}</div></div>`
       : '';
     const example = item.examples && item.examples[0]
       ? `<div class="dna-line"><span>例句</span><p class="example-en">${hoverify(item.examples[0].en)}</p><p class="example-zh">${esc(item.examples[0].zh)}</p></div>`
@@ -2746,8 +2751,22 @@
   function showDictTip(term) {
     const tip = document.getElementById('dict-tip');
     if (!tip) return;
-    const word = term.dataset.word || term.textContent;
-    const item = dictLookup(word);
+    const phrase = term.dataset.phrase || '';
+    const word = phrase || term.dataset.word || term.textContent;
+    const item = phrase ? null : dictLookup(word);
+    if (phrase) {
+      const parts = phrase.split(/\s+/).map((part) => dictLookup(part)).filter(Boolean);
+      tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(phrase)}</strong><span>固定搭配</span><button class="dict-play" data-dict-play="${esc(phrase)}" aria-label="播放搭配">▶</button></div><p>${parts.map((part) => `<span class="pos-badge">${esc(part.pos || '')}</span> ${esc(part.word)} ${esc(part.meaning)}`).join('；') || '逐词悬停可查'}</p><small>整条搭配 · 点击朗读</small>`;
+      tip.hidden = false;
+      const rect = term.getBoundingClientRect();
+      const width = Math.min(320, window.innerWidth - 24);
+      tip.style.width = `${width}px`;
+      tip.style.left = `${Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2))}px`;
+      let top = rect.bottom + 8;
+      if (top + 150 > window.innerHeight) top = Math.max(12, rect.top - 150);
+      tip.style.top = `${top}px`;
+      return;
+    }
     tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(item ? item.word : word)}</strong><span>${esc(item ? (item.phonetic || '') : '词库未收录')}</span><button class="dict-play" data-dict-play="${esc(word)}" aria-label="播放读音">▶</button></div>${item ? `<p><span class="pos-badge">${esc(item.pos || '')}</span> ${esc(item.meaning)}</p><small>点击发音 · 再点关闭</small>` : '<p>这个词不在 2607 核心词里，仍可听发音。</p>'}`;
     tip.hidden = false;
     const rect = term.getBoundingClientRect();
