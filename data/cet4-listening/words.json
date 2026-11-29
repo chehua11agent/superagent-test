@@ -1520,6 +1520,140 @@
   },
   "playlists": [
     {
+      "id": "ne-18582899716",
+      "platform": "netease",
+      "url": "https://music.163.com/playlist?id=18582899716",
+      "title": "真好",
+      "owner": "dogegg1902",
+      "songs": [
+        {
+          "title": "今天沒回家*SHANGHAIED",
+          "artist": "Yaka",
+          "id": 2123675491,
+          "url": "https://music.163.com/#/song?id=2123675491",
+          "words": []
+        },
+        {
+          "title": "where u at",
+          "artist": "Akemen/贾真Jahgen/Taisheng Music",
+          "id": 2745443289,
+          "url": "https://music.163.com/#/song?id=2745443289",
+          "words": [
+            "chill",
+            "fund",
+            "genius",
+            "jet",
+            "pants",
+            "tag",
+            "trap",
+            "underground"
+          ]
+        },
+        {
+          "title": "Y",
+          "artist": "UDG Records/Taco",
+          "id": 2745696274,
+          "url": "https://music.163.com/#/song?id=2745696274",
+          "words": []
+        },
+        {
+          "title": "2010 Justin Bieber",
+          "artist": "Lucy Bedroque",
+          "id": 2701806677,
+          "url": "https://music.163.com/#/song?id=2701806677",
+          "words": [
+            "crust",
+            "damn",
+            "drum",
+            "kid",
+            "lap",
+            "plug",
+            "somehow",
+            "whip",
+            "wrist"
+          ]
+        },
+        {
+          "title": "ATHENA (雅典娜)",
+          "artist": "皇昶枢（MULA SAKEE）",
+          "id": 2028333006,
+          "url": "https://music.163.com/#/song?id=2028333006",
+          "words": [
+            "cash",
+            "drip",
+            "leader",
+            "outside",
+            "per",
+            "private",
+            "provoke",
+            "status",
+            "strap",
+            "studio",
+            "trap",
+            "wit"
+          ]
+        },
+        {
+          "title": "Out of Time",
+          "artist": "The Weeknd",
+          "id": 1909926053,
+          "url": "https://music.163.com/#/song?id=1909926053",
+          "words": [
+            "embrace",
+            "mess",
+            "panic"
+          ]
+        },
+        {
+          "title": "超流行",
+          "artist": "UDG Records/R!R!Riot",
+          "id": 2745696273,
+          "url": "https://music.163.com/#/song?id=2745696273",
+          "words": [
+            "riot"
+          ]
+        },
+        {
+          "title": "Mixed Personalities (feat. Kanye West)",
+          "artist": "YNW Melly/Kanye West",
+          "id": 1340015126,
+          "url": "https://music.163.com/#/song?id=1340015126",
+          "words": [
+            "boom",
+            "ignore",
+            "lord",
+            "rub",
+            "swear"
+          ]
+        },
+        {
+          "title": "Zaza",
+          "artist": "Alyway",
+          "id": 3312879942,
+          "url": "https://music.163.com/#/song?id=3312879942",
+          "words": [
+            "naked"
+          ]
+        },
+        {
+          "title": "地下偶像｜Underground Icon",
+          "artist": "4dv*/yngteri",
+          "id": 2728301791,
+          "url": "https://music.163.com/#/song?id=2728301791",
+          "words": [
+            "apologize",
+            "crowd",
+            "guy",
+            "plastic",
+            "tense",
+            "underground",
+            "unique",
+            "wit"
+          ]
+        }
+      ]
+    },
+    {
       "id": "qq-9814799541",
       "platform": "qq",
       "url": "https://y.qq.com/n/ryqq/playlist/9814799541",

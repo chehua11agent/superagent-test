@@ -2,7 +2,8 @@
 
 ## 已实现
 
-- `data/cet4-listening/playlists.json` 缓存 2 个公开歌单：
+- `data/cet4-listening/playlists.json` 缓存 3 个公开歌单：
+  - 用户网易云：`18582899716`「真好」，10 首（Yaka / The Weeknd / Kanye West 等）。
   - QQ 音乐：`9814799541`「新建歌单4」，10 首（Diana Ross / Stevie Wonder / Prince 等）。
   - 网易云：`75182300`「评论过万的英文歌与潜力股」，10 首。
 - 每首歌只保留：歌名、歌手、官方链接、命中的 2607 四级词 ID；**不存歌词全文、不存音频**。

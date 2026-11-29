@@ -288,7 +288,7 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
 });
 
 test('歌单索引：QQ/网易云各 10 首，命中词都在核心词内', () => {
-  assert.equal(wordsDoc.playlists.length, 2);
+  assert.equal(wordsDoc.playlists.length, 3);
   const ids = new Set(wordsDoc.words.map((word) => word.id));
   for (const playlist of wordsDoc.playlists) {
     assert.equal(playlist.songs.length, 10);
