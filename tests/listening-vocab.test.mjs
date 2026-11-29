@@ -383,6 +383,22 @@ test('听写/选词填空：有例句才能出题，答案正确', () => {
   assert.equal(cloze.options.filter((option) => option.correct).length, 1);
 });
 
+test('例句里每个英文词都能在核心词或基础词库里查到', () => {
+  const core = new Set(wordsDoc.words.map((word) => word.id));
+  const common = new Set((wordsDoc.common.words || []).map((word) => word.w.toLowerCase()));
+  assert.ok(common.size > 2000);
+  const missing = new Set();
+  for (const word of wordsDoc.words) {
+    for (const example of word.examples || []) {
+      for (const token of (example.en || '').toLowerCase().match(/[a-z][a-z'-]*/g) || []) {
+        const clean = token.replace(/^['-]+|['-]+$/g, '');
+        if (!core.has(clean) && !common.has(clean)) missing.add(clean);
+      }
+    }
+  }
+  assert.equal(missing.size, 0, `missing: ${[...missing].slice(0, 10).join(', ')}`);
+});
+
 test('题集覆盖 7 种题型所需的数据', () => {
   const all = DATA.packs.flatMap((pack) => pack.words);
   assert.ok(all.some((word) => word.examples && word.examples[0]));
