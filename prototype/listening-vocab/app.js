@@ -234,6 +234,8 @@
   let playlistView = null;
   let detailSong = null;
   let todayRun = null;
+  let customRun = null;
+  let customConfig = { types: ['meaning', 'word', 'spelling', 'cloze', 'dictation', 'song'], count: 10, warmup: 'none' };
   let detailOrigin = 'library';
   let voices = [];
   let rng = Q.mulberry32(Date.now() % 0xffffff);
@@ -786,6 +788,7 @@
             <button class="primary big" data-action="start-today">开始今日测验 <span>→</span></button>
             <button class="ghost" data-action="start-today-heavy">加量版 ×2</button>
             <button class="ghost" data-action="nav" data-screen="quick">速测 / 词汇量</button>
+            <button class="ghost" data-action="open-custom">自定义测验</button>
           </div>
           <div class="matching-strip">
             <button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文 连连看</button>
@@ -1218,11 +1221,11 @@
     render();
   }
 
-  function startContrastMatch() {
+  function startContrastMatch(options = {}) {
     const groups = Q.shuffle(CONTRAST_GROUPS.filter((group) => group.coreCount >= 2), rng);
     const board = Q.makeContrastMatchBoard(groups, rng, 5);
     if (!board) { toast('暂时没有可配对的相近词。'); return; }
-    matchBoard = { ...board, matched: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, today: false };
+    matchBoard = { ...board, matched: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, today: false, custom: Boolean(options.custom) };
     screen = 'matching';
     render();
   }
@@ -1262,7 +1265,7 @@
       const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
       return `<section class="matching-screen">
         <div class="quick-top"><span class="eyebrow small">CONTRAST MATCH</span><button class="ghost-btn small" data-action="matching-exit">回首页</button></div>
-        <div class="quick-summary"><span class="eyebrow small">相近词 · 词义配对</span><h2>全部配上了</h2><p>${board.pairs.length} 组，错 ${board.wrong} 次，用时 ${seconds} 秒；每个核心词记一次复习。</p><div class="field-row"><button class="primary" data-action="start-contrast-match">再来一局</button><button class="ghost" data-action="matching-exit">回首页</button></div></div>
+        <div class="quick-summary"><span class="eyebrow small">相近词 · 词义配对</span><h2>全部配上了</h2><p>${board.pairs.length} 组，错 ${board.wrong} 次，用时 ${seconds} 秒；每个核心词记一次复习。</p><div class="field-row">${board.custom ? '<button class="primary" data-action="custom-next">继续自定义题</button>' : '<button class="primary" data-action="start-contrast-match">再来一局</button>'}<button class="ghost" data-action="matching-exit">回首页</button></div></div>
       </section>`;
     }
     return `<section class="matching-screen">
@@ -1387,7 +1390,7 @@
     const count = options.heavy ? (mode === 'double' ? 8 : 8) : (mode === 'double' ? 5 : 6);
     const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, count) : Q.makeMatchBoard(pool, mode, rng, count);
     if (!board) return;
-    matchBoard = { ...board, matched: new Set(), matchedMeaning: new Set(), matchedSound: new Set(), reviewed: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
+    matchBoard = { ...board, matched: new Set(), matchedMeaning: new Set(), matchedSound: new Set(), reviewed: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today), custom: Boolean(options.custom) };
     screen = 'matching';
     render();
   }
@@ -1432,7 +1435,7 @@
       const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
       return `<section class="matching-screen">
         <div class="quick-top"><span class="eyebrow small">MATCHING COMPLETE</span><button class="ghost-btn small" data-action="matching-exit">回首页</button></div>
-        <div class="quick-summary"><span class="eyebrow small">英文 + 读音 + 中文</span><h2>双连线完成</h2><p>${board.pairs.length} 个词，每个都连了读音和意思；错 ${board.wrong} 次，用时 ${seconds} 秒。</p><div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : '<button class="primary" data-action="matching-again" data-mode="double">再来一局</button>'}<button class="ghost" data-action="matching-exit">回首页</button></div></div>
+        <div class="quick-summary"><span class="eyebrow small">英文 + 读音 + 中文</span><h2>双连线完成</h2><p>${board.pairs.length} 个词，每个都连了读音和意思；错 ${board.wrong} 次，用时 ${seconds} 秒。</p><div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : board.custom ? '<button class="primary" data-action="custom-next">继续自定义题</button>' : '<button class="primary" data-action="matching-again" data-mode="double">再来一局</button>'}<button class="ghost" data-action="matching-exit">回首页</button></div></div>
       </section>`;
     }
     const doneCount = board.pairs.filter((pair) => board.matchedMeaning.has(pair.id) && board.matchedSound.has(pair.id)).length;
@@ -1503,7 +1506,7 @@
           <span class="eyebrow small">${esc(modeLabel)}</span>
           <h2>全部连上了</h2>
           <p>${board.pairs.length} 组，错了 ${board.wrong} 次，用时 ${seconds} 秒；每个词都已记一次复习。</p>
-          <div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : `<button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button>`}<button class="ghost" data-action="matching-exit">回首页</button></div>
+          <div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : board.custom ? '<button class="primary" data-action="custom-next">继续自定义题</button>' : `<button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button>`}<button class="ghost" data-action="matching-exit">回首页</button></div>
         </div>
       </section>`;
     }
@@ -1568,6 +1571,68 @@
     render();
   }
 
+  function renderCustomTest() {
+    const types = [
+      ['meaning', '听音选义'], ['word', '听音选词'], ['spelling', '拼写'], ['order', '句子排序'],
+      ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['song', '歌词填空']
+    ];
+    const warmups = [['none', '不热身'], ['en-zh', '英文 ↔ 中文'], ['audio-en', '语音 ↔ 英文'], ['audio-zh', '语音 ↔ 中文'], ['double', '双连线：英文+读音+中文'], ['contrast-match', '相近词配对']];
+    return `<section class="section-head"><div><span class="eyebrow small">CUSTOM TEST</span><h2>自定义测验</h2></div><span class="muted">选题型 / 题量 / 热身，一次配好</span></section>
+      <div class="custom-panel">
+        <div class="panel-head"><h3>题型</h3><span>至少选一种</span></div>
+        <div class="custom-types">${types.map(([id, label]) => `<label><input type="checkbox" class="custom-type" value="${id}" ${customConfig.types.includes(id) ? 'checked' : ''} /> ${label}</label>`).join('')}</div>
+        <div class="custom-row"><label>题量<select id="custom-count">${[5, 10, 15, 20].map((n) => `<option value="${n}" ${customConfig.count === n ? 'selected' : ''}>${n} 题</option>`).join('')}</select></label><label>热身<select id="custom-warmup">${warmups.map(([id, label]) => `<option value="${id}" ${customConfig.warmup === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
+        <div class="field-row"><button class="primary" data-action="custom-start">开始自定义测验</button><button class="ghost" data-action="nav" data-screen="quick">回速测</button></div>
+      </div>`;
+  }
+
+  function readCustomConfig() {
+    const selected = [...document.querySelectorAll('.custom-type:checked')].map((input) => input.value);
+    const count = Number(document.getElementById('custom-count')?.value || 10);
+    const warmup = document.getElementById('custom-warmup')?.value || 'none';
+    return { types: selected, count: Math.max(1, Math.min(30, count)), warmup };
+  }
+
+  function startCustomSession() {
+    if (!customRun) return;
+    const config = customRun.config;
+    const typeList = config.types.length ? config.types : ['meaning'];
+    const pool = SRS.selectWords(ALL, state, Date.now(), config.count * 3, rng);
+    const questions = [];
+    let index = 0;
+    while (questions.length < config.count && pool.length) {
+      const item = pool[index % pool.length];
+      const type = typeList[index % typeList.length];
+      let question = null;
+      if (type === 'song') {
+        const candidate = SONG_CANDIDATES.length ? SONG_CANDIDATES[Math.floor(rng() * SONG_CANDIDATES.length)] : null;
+        question = candidate ? Q.makeSongQuestion(candidate, ALL, rng) : null;
+      } else {
+        question = Q.buildQuestion(type, item, ALL, rng);
+      }
+      if (!question) question = Q.makeMeaningQuestion(item, ALL, rng);
+      questions.push(question);
+      index += 1;
+      if (index > config.count * 6) break;
+    }
+    session = { mode: 'custom', packId: null, questions, index: 0, correct: 0, answered: 0, wrongWords: new Map(), done: false, startedAt: Date.now(), snapshots: [], current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null } };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
+  function startCustomTest() {
+    const config = readCustomConfig();
+    if (!config.types.length) { toast('至少选一种题型。'); return; }
+    customRun = { config };
+    if (config.warmup && config.warmup !== 'none') {
+      if (config.warmup === 'contrast-match') startContrastMatch({ custom: true });
+      else startMatching(config.warmup, { custom: true });
+      return;
+    }
+    startCustomSession();
+  }
+
   function renderQuickHub() {
     return `<section class="section-head">
       <div><span class="eyebrow small">TEST LAB</span><h2>速测</h2></div>
@@ -1578,7 +1643,8 @@
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
       <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
             <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
-      <article class="test-card test-card-wide"><span>04 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>04 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
+      <article class="test-card test-card-wide"><span>05 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
     </div>`;
   }
 
@@ -2467,6 +2533,7 @@
     else if (screen === 'sweep') html = renderSweep();
     else if (screen === 'quick') html = renderQuick();
     else if (screen === 'today-done') html = renderTodayDone();
+    else if (screen === 'custom') html = renderCustomTest();
     else if (screen === 'matching') html = renderMatching();
     else if (screen === 'contrast') html = renderContrast();
     else if (screen === 'playlists') html = renderPlaylists();
@@ -2742,6 +2809,13 @@
     } else if (action === 'today-home') {
       todayRun = null;
       navTo('home');
+    } else if (action === 'open-custom') {
+      screen = 'custom';
+      render();
+    } else if (action === 'custom-start') {
+      startCustomTest();
+    } else if (action === 'custom-next') {
+      startCustomSession();
     } else if (action === 'start-today') {
       startToday(false);
     } else if (action === 'start-today-heavy') {

@@ -56,6 +56,7 @@
 | `after-today-done-1440.png` | 今日四关完成页 |
 | `after-double-match-1440.png` | 双连线：英文 + 读音 + 中文 |
 | `after-contrast-match-1440.png` | 相近词配对：英文词 ↔ 用法区别 |
+| `after-custom-test-1440.png` | 自定义测验：题型/题量/热身 |
 | `after-contrast-fixed-1440.png` | 辨析词横向排版（不再竖排拼写） |
 | `after-library-1440.png` | 2607 词库 |
 | `after-settings-sync-1440.png` | 设置页：导出/导入进度文件、生成/导入同步码 |
