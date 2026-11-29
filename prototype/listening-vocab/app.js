@@ -228,6 +228,7 @@
   const params = new URLSearchParams(location.search);
   let state = params.get('demo') === '1' ? demoState() : loadState();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  setTimeout(loadExampleAudio, 1500);
   let screen = 'home';
   let session = null;
   let quick = null;
@@ -314,14 +315,38 @@
     }
   }
 
+  let exampleAudioLoading = false;
+  function loadExampleAudio() {
+    if (window.EXAMPLE_AUDIO || exampleAudioLoading) return;
+    exampleAudioLoading = true;
+    const script = document.createElement('script');
+    script.src = 'example-audio.js';
+    script.onload = () => { exampleAudioLoading = false; };
+    script.onerror = () => { exampleAudioLoading = false; console.warn('例句音频加载失败'); };
+    document.head.appendChild(script);
+  }
+
+  function playExampleSample(text) {
+    const uri = window.EXAMPLE_AUDIO && window.EXAMPLE_AUDIO[text];
+    if (!uri) return false;
+    stopFallbackAudio();
+    setSpeaking(true);
+    const audio = new Audio(uri);
+    audio.playbackRate = Math.max(0.5, Math.min(1.5, state.settings.rate || 0.9));
+    audio.onended = () => setSpeaking(false);
+    audio.onerror = () => setSpeaking(false);
+    audio.play().catch(() => setSpeaking(false));
+    return true;
+  }
+
   function fallbackSpeak(text, options = {}, onFail = null) {
     stopFallbackAudio();
     setSpeaking(true);
     const value = String(text || '').trim();
     if (!value) { setSpeaking(false); return; }
     const urls = [
-      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(value)}&type=2`,
-      `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(value)}&spd=3&source=web`
+      `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(value)}&spd=3&source=web`,
+      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(value)}&type=2`
     ];
     let index = 0;
     const tryNext = () => {
@@ -348,6 +373,12 @@
     if (!text) return;
     stopFallbackAudio();
     clearTimeout(speechStartedTimer);
+    if (playExampleSample(text)) return;
+    if (!window.EXAMPLE_AUDIO && /[.!?]/.test(String(text))) {
+      loadExampleAudio();
+      toast('例句音频加载中，稍后再点一次。');
+      return;
+    }
     if (state.settings.onlineTts !== false) {
       fallbackSpeak(text, options, () => speakSystem(text, options));
       return;
