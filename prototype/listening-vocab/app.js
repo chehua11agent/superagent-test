@@ -187,6 +187,7 @@
   let screen = 'home';
   let session = null;
   let quick = null;
+  let matchBoard = null;
   let detailId = null;
   let playlistView = null;
   let detailOrigin = 'library';
@@ -670,6 +671,11 @@
             <button class="ghost" data-action="nav" data-screen="sweep">先测词汇量</button>
             <button class="ghost" data-action="quick-start">速认 2607</button>
           </div>
+          <div class="matching-strip">
+            <button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文 连连看</button>
+            <button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button>
+            <button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
+          </div>
           <div class="hero-meta">
             <span>${DATA.meta.coreCount} 词库</span>
             <span>${DATA.meta.seedCount} 精讲种子</span>
@@ -1061,6 +1067,97 @@
         }
       }
     }
+  }
+
+  function startMatching(mode = 'en-zh') {
+    const pool = SRS.selectWords(ALL, state, Date.now(), 12, rng);
+    const board = Q.makeMatchBoard(pool, mode, rng, 6);
+    if (!board) return;
+    matchBoard = { ...board, matched: new Set(), wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null };
+    screen = 'matching';
+    render();
+  }
+
+  function matchLeft(pairId) {
+    if (!matchBoard || matchBoard.done) return;
+    const card = matchBoard.left.find((entry) => entry.pairId === pairId);
+    if (!card || matchBoard.matched.has(pairId)) return;
+    matchBoard.selectedLeft = pairId;
+    if (card.kind === 'audio') speak(card.pair.item.word);
+    render();
+  }
+
+  function matchRight(pairId) {
+    if (!matchBoard || matchBoard.done || !matchBoard.selectedLeft) return;
+    if (matchBoard.matched.has(pairId)) return;
+    const leftId = matchBoard.selectedLeft;
+    if (leftId === pairId) {
+      const pair = matchBoard.pairs.find((entry) => entry.id === pairId);
+      matchBoard.matched.add(pairId);
+      matchBoard.selectedLeft = null;
+      SRS.review(state, pair.item.id, true, { type: 'match' });
+      saveState();
+      sfx('correct');
+      if (matchBoard.matched.size === matchBoard.pairs.length) {
+        matchBoard.done = true;
+        burstConfetti(18);
+      }
+      render();
+    } else {
+      matchBoard.wrong += 1;
+      sfx('wrong');
+      toast('不对，再试一次');
+      render();
+    }
+  }
+
+  function exitMatching() {
+    matchBoard = null;
+    navTo('home');
+  }
+
+  function renderMatching() {
+    if (!matchBoard) return '';
+    const board = matchBoard;
+    const modeLabel = { 'en-zh': '英文 ↔ 中文', 'audio-en': '语音 ↔ 英文', 'audio-zh': '语音 ↔ 中文' }[board.mode] || '连连看';
+    if (board.done) {
+      const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
+      return `<section class="matching-screen">
+        <div class="quick-top"><span class="eyebrow small">MATCHING COMPLETE</span><button class="ghost-btn small" data-action="matching-exit">回首页</button></div>
+        <div class="quick-summary">
+          <span class="eyebrow small">${esc(modeLabel)}</span>
+          <h2>全部连上了</h2>
+          <p>${board.pairs.length} 组，错了 ${board.wrong} 次，用时 ${seconds} 秒；每个词都已记一次复习。</p>
+          <div class="field-row"><button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button><button class="ghost" data-action="matching-exit">回首页</button></div>
+        </div>
+      </section>`;
+    }
+    return `<section class="matching-screen">
+      <div class="quick-top"><span class="eyebrow small">MATCHING · ${esc(modeLabel)}</span><span class="muted">${board.matched.size} / ${board.pairs.length} 组</span><button class="ghost-btn small" data-action="matching-exit">退出</button></div>
+      <div class="session-progress"><i style="width:${(board.matched.size / board.pairs.length) * 100}%"></i></div>
+      <p class="matching-hint">先点左边一个，再点右边对应的；语音题会先读出来。连错不扣分，会重来。</p>
+      <div class="matching-board">
+        <div class="match-column">${board.left.map((card) => {
+          const pair = board.pairs.find((entry) => entry.id === card.pairId);
+          const done = board.matched.has(card.pairId);
+          return `<button class="match-card ${done ? 'matched' : ''} ${board.selectedLeft === card.pairId ? 'selected' : ''}" data-action="match-left" data-id="${esc(card.pairId)}" ${done ? 'disabled' : ''}>
+            <small>${card.kind === 'audio' ? '🔊 语音' : '英文'}</small>
+            <strong>${card.kind === 'audio' ? '听发音' : esc(pair.word)}</strong>
+            ${card.kind === 'audio' ? '<span>点击播放并选中</span>' : `<span>${esc(pair.pos || '')}</span>`}
+          </button>`;
+        }).join('')}</div>
+        <div class="match-column">${board.right.map((card) => {
+          const pair = board.pairs.find((entry) => entry.id === card.pairId);
+          const done = board.matched.has(card.pairId);
+          return `<button class="match-card ${done ? 'matched' : ''}" data-action="match-right" data-id="${esc(card.pairId)}" ${done ? 'disabled' : ''}>
+            <small>${card.kind === 'word' ? '英文' : '中文'}</small>
+            <strong>${esc(card.kind === 'word' ? pair.word : pair.meaning)}</strong>
+            ${card.kind === 'word' ? `<span>${esc(pair.pos || '')}</span>` : ''}
+          </button>`;
+        }).join('')}</div>
+      </div>
+      <p class="matching-note">错了 ${board.wrong} 次 · 连对后词会从两边消失</p>
+    </section>`;
   }
 
   function startQuick() {
@@ -1942,6 +2039,7 @@
     else if (screen === 'session') html = renderSession();
     else if (screen === 'sweep') html = renderSweep();
     else if (screen === 'quick') html = renderQuick();
+    else if (screen === 'matching') html = renderMatching();
     else if (screen === 'contrast') html = renderContrast();
     else if (screen === 'playlists') html = renderPlaylists();
     else if (screen === 'dashboard') html = renderDashboard();
@@ -2160,6 +2258,16 @@
       startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
       startDiagnosis();
+    } else if (action === 'start-matching') {
+      startMatching(element.dataset.mode || 'en-zh');
+    } else if (action === 'match-left') {
+      matchLeft(element.dataset.id);
+    } else if (action === 'match-right') {
+      matchRight(element.dataset.id);
+    } else if (action === 'matching-exit') {
+      exitMatching();
+    } else if (action === 'matching-again') {
+      startMatching(element.dataset.mode || 'en-zh');
     } else if (action === 'quick-start') {
       startQuick();
     } else if (action === 'quick-rate') {

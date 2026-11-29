@@ -1073,3 +1073,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 @media (max-width: 660px) { .playlist-platform { max-width: none; } }
 
 .playlist-more { margin-top: 10px; width: 100%; }
+
+.matching-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.matching-strip .ghost { font-size: 10px; padding: 7px 10px; }
+.matching-screen { max-width: 980px; margin: 0 auto; }
+.matching-hint, .matching-note { color: var(--dim); font-size: 10px; text-align: center; margin: 10px 0; }
+.matching-board { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.match-column { display: grid; gap: 7px; }
+.match-card { min-height: 62px; padding: 10px 12px; text-align: left; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.match-card small { color: var(--cyan); font-size: 8px; letter-spacing: 0.1em; }
+.match-card strong { font-size: 13px; overflow-wrap: anywhere; }
+.match-card span { color: var(--dim); font-size: 9px; }
+.match-card:hover { border-color: rgba(94, 234, 212, 0.35); }
+.match-card.selected { border-color: var(--cyan); background: rgba(94, 234, 212, 0.1); }
+.match-card.matched { opacity: 0.28; border-style: dashed; }
+.match-card:disabled { cursor: default; }
+@media (max-width: 660px) { .matching-board { grid-template-columns: 1fr 1fr; gap: 8px; } .match-card { padding: 8px; } .match-card strong { font-size: 11px; } }

@@ -250,6 +250,22 @@
     };
   }
 
+  function makeMatchBoard(items, mode, rng, count = 6) {
+    if (!Array.isArray(items) || items.length < 2) return null;
+    const picked = shuffle(items, rng).slice(0, Math.min(count, items.length));
+    const pairs = picked.map((item, index) => ({
+      id: `${item.id}-${index}`,
+      item,
+      word: item.word,
+      meaning: item.meaning,
+      phonetic: item.phonetic,
+      pos: item.pos
+    }));
+    const left = shuffle(pairs.map((pair) => ({ pairId: pair.id, kind: mode.startsWith('audio') ? 'audio' : 'word', pair })), rng);
+    const right = shuffle(pairs.map((pair) => ({ pairId: pair.id, kind: mode === 'audio-en' ? 'word' : 'meaning', pair })), rng);
+    return { mode, pairs, left, right };
+  }
+
   function makeSeeQuestion(item) {
     return {
       type: 'see',
@@ -293,6 +309,7 @@
     makeOrderQuestion,
     makeSynonymQuestion,
     makeMatchQuestion,
+    makeMatchBoard,
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,

@@ -287,6 +287,18 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
   }
 });
 
+test('连连看：6 组，左右配对唯一，三种模式', () => {
+  for (const mode of ['en-zh', 'audio-en', 'audio-zh']) {
+    const board = Q.makeMatchBoard(wordsDoc.words.slice(0, 40), mode, Q.mulberry32(5));
+    assert.equal(board.pairs.length, 6);
+    assert.equal(new Set(board.left.map((card) => card.pairId)).size, 6);
+    assert.equal(new Set(board.right.map((card) => card.pairId)).size, 6);
+    assert.deepEqual(new Set(board.left.map((card) => card.pairId)), new Set(board.right.map((card) => card.pairId)));
+    if (mode.startsWith('audio')) assert.ok(board.left.every((card) => card.kind === 'audio'));
+    assert.ok(board.right.every((card) => card.kind === (mode === 'audio-en' ? 'word' : 'meaning')));
+  }
+});
+
 test('歌单索引：QQ/网易云各 10 首，命中词都在核心词内', () => {
   assert.equal(wordsDoc.playlists.length, 3);
   const ids = new Set(wordsDoc.words.map((word) => word.id));
