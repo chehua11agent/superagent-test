@@ -2184,7 +2184,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       let mod;
       try { mod = await import(localWeb); } catch (error) { mod = await import(cdnWeb); }
       const { KokoroTTS, env } = mod;
-      env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
+      env.wasmPaths = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@b0ead24e83c4ea7aa58a56c2fd63036027133453/prototype/listening-vocab/kokoro/ort/';
       env.allowLocalModels = false;
       env.allowRemoteModels = true;
       const originalFetch = window.fetch.bind(window);
