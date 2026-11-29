@@ -26,6 +26,8 @@
 - `data/cet4-listening/culture.json`：33 个核心词的 tags + hooks（游戏/音乐/影视/科技/动漫）。
 - 例：gear ↔ Metal Gear、hip ↔ hip-hop、alternative ↔ alternative rock、underground ↔ 地下音乐、harness ↔ DSH Harness、studio ↔ Studio Ghibli、opera ↔ soap opera。
 - 不收录歌词、台词长段；只写一句事实/联想。
+- 12 个词有 QQ 音乐/网易云官方搜索链接；只跳官方搜索，不嵌入播放器、不抓歌词、不读账号。
+- 用户给的 QQ 音乐歌单链接解析到 playlist 9814799541，但接口返回 check privacy error；没有绕过登录/隐私去抓歌单。
 - UI：词库可筛「文化联想」，详情/反馈显示；搜索可搜标题和文本。
 
 ## 4. 后续可扩展
