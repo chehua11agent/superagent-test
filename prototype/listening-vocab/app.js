@@ -1201,6 +1201,7 @@
     const stage = session.todayStage;
     if (stage >= 4) {
       screen = 'today-done';
+      render();
     } else {
       startTodayStage(stage + 1);
     }
