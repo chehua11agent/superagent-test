@@ -1187,6 +1187,21 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 .sweep-option small { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; background: var(--bg); color: var(--cyan); font-size: 9px; }
 @media (max-width: 660px) { .sweep-option { font-size: 12px; padding: 10px; } }
 
+.single-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+.single-grid .ghost { font-size: 11px; padding: 8px 6px; }
+.fold-card { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.015); }
+.fold-card > summary { cursor: pointer; padding: 13px 16px; color: var(--muted); font-size: 11px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.fold-card > summary::-webkit-details-marker { display: none; }
+.fold-card > summary::after { content: '展开 +'; color: var(--cyan); font-size: 10px; }
+.fold-card[open] > summary::after { content: '收起 −'; }
+.fold-card .test-hub { padding: 0 12px 12px; margin-top: 0; }
+.settings-fold { margin: 10px 0; border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; }
+.settings-fold > summary { cursor: pointer; padding: 12px 0; color: var(--muted); font-size: 11px; }
+@media (max-width: 660px) { .single-grid { grid-template-columns: 1fr 1fr; } }
+
+.endless-toggle { display: inline-flex; align-items: center; gap: 7px; margin: 9px 0 2px; color: var(--muted); font-size: 11px; cursor: pointer; }
+.endless-toggle input { accent-color: var(--cyan); }
+
 </style>
   </head>
   <body>
@@ -2167,8 +2182,10 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
 (function () {
   'use strict';
   if (window.KokoroVoice) return;
+  const LOCAL_BASE = 'kokoro/';
   const CDN_BASE = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@agent/listening-vocab-cet4-ec44d9c39150/prototype/listening-vocab/kokoro/';
-  const BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? 'kokoro/' : CDN_BASE;
+  const BASE = LOCAL_BASE;
+  const MODEL_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? LOCAL_BASE : CDN_BASE;
   const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
   const PARTS = 7;
   let tts = null;
@@ -2184,7 +2201,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       let mod;
       try { mod = await import(localWeb); } catch (error) { mod = await import(cdnWeb); }
       const { KokoroTTS, env } = mod;
-      env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
+      env.wasmPaths = new URL((MODEL_BASE === LOCAL_BASE ? LOCAL_BASE : CDN_BASE) + 'ort/', window.location.href).href;
       env.allowLocalModels = false;
       env.allowRemoteModels = true;
       const originalFetch = window.fetch.bind(window);
@@ -2197,7 +2214,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           const buffers = [];
           for (let i = 0; i < PARTS; i += 1) {
             if (onProgress) onProgress({ status: 'download', file: `model.chunk${i}`, progress: (i / PARTS) * 100 });
-            const response = await originalFetch(`${BASE}model.chunk${i}`, init);
+            const response = await originalFetch(`${MODEL_BASE}model.chunk${i}`, init);
             if (!response.ok) throw new Error(`模型分片 ${i} 读取失败`);
             buffers.push(await response.arrayBuffer());
           }
@@ -4022,21 +4039,65 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     startCustomSession();
   }
 
+  function makeSingleQuestion(type) {
+    if (type === 'form') {
+      const families = FAMILIES.filter((family) => family.formExample);
+      if (!families.length) return null;
+      const family = families[Math.floor(rng() * families.length)];
+      const question = Q.makeWordFormQuestion(family, rng);
+      if (question) question.item = INDEX.byId.get(question.itemWord) || INDEX.byId.get(family.base) || INDEX.byId.get(family.members[0].word);
+      return question;
+    }
+    if (type === 'lookalike') {
+      const item = ALL[Math.floor(rng() * ALL.length)];
+      return item ? Q.makeLookalikeQuestion(item, ALL, rng) : null;
+    }
+    if (type === 'song') {
+      const candidate = SONG_CANDIDATES.length ? SONG_CANDIDATES[Math.floor(rng() * SONG_CANDIDATES.length)] : null;
+      return candidate ? Q.makeSongQuestion(candidate, ALL, rng) : null;
+    }
+    const pool = withSamplingBoost(SRS.selectWords(ALL, state, Date.now(), 30, rng));
+    for (const item of pool) {
+      const question = Q.buildQuestion(type, item, ALL, rng);
+      if (question) return question;
+    }
+    return null;
+  }
+
+  function startSingle(type, endless = false) {
+    const questions = [];
+    for (let i = 0; i < 20; i += 1) {
+      const question = makeSingleQuestion(type);
+      if (question) questions.push(question);
+    }
+    if (!questions.length) { toast('这个题型暂时抽不到题，换一个试试。'); return; }
+    session = { mode: 'single', packId: null, questions, index: 0, correct: 0, answered: 0, wrongWords: new Map(), done: false, startedAt: Date.now(), snapshots: [], endless, factory: type, current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null } };
+    screen = 'session';
+    render();
+    queueAutoPlay();
+  }
+
   function renderQuickHub() {
+    const singles = [['meaning', '听音选义'], ['word', '听音选词'], ['spelling', '拼写'], ['order', '句子排序'], ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['lookalike', '形近选义'], ['form', '词形填空'], ['song', '歌词填空']];
     return `<section class="section-head">
       <div><span class="eyebrow small">TEST LAB</span><h2>速测</h2></div>
-      <span class="muted">抽样/全量/连线/歌曲，都从这一个入口进</span>
+      <span class="muted">先选一个单项，或往下折叠区配组合</span>
     </section>
     <div class="test-hub">
-      <article class="test-card"><span>01 · 抽样</span><h3>快测词汇量</h3><p>125 词分层抽样，估算词汇量并初始化 SRS；3–5 分钟。</p><button class="primary" data-action="sweep-start" data-mode="sample">开始 125 词</button></article>
+      <article class="test-card"><span>01 · 抽样</span><h3>快测词汇量</h3><p>125 词分层抽样，看词选义，估算词汇量并初始化 SRS；3–5 分钟。</p><button class="primary" data-action="sweep-start" data-mode="sample">开始 125 词</button></article>
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
-      <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
-            <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
-      <article class="test-card test-card-wide"><span>04 · 形近</span><h3>形近词选义</h3><p>看单词选意思，选项都是拼写相近的词，专治 adapt / adopt / adept。</p><button class="primary" data-action="start-lookalike-drill">开始 10 题</button></article>
-      <article class="test-card test-card-wide"><span>05 · 词形</span><h3>词形填空</h3><p>看句子判断该用哪个形式：ability / able / enable / disable 这种。</p><button class="primary" data-action="start-form-drill">开始 10 题</button></article>
-      <article class="test-card test-card-wide"><span>06 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
-      <article class="test-card test-card-wide"><span>07 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
-    </div>`;
+      <article class="test-card test-card-wide"><span>03 · 单项</span><h3>只练一种题型</h3><p>点哪个练哪个；默认无尽，随时退出，答过的都记 SRS。</p><label class="endless-toggle"><input id="single-endless" type="checkbox" checked /> 无尽模式（不勾就是 10 题）</label><div class="single-grid">${singles.map(([id, label]) => `<button class="ghost" data-action="single-test" data-type="${id}">${label}</button>`).join('')}</div></article>
+    </div>
+    <details class="fold-card">
+      <summary>更多：连线 / 相近词 / 自定义 / 歌曲</summary>
+      <div class="test-hub">
+        <article class="test-card test-card-wide"><span>04 · 连线</span><h3>三种连连看 + 双连线</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="double">双连线</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
+        <article class="test-card test-card-wide"><span>05 · 形近</span><h3>形近词选义</h3><p>看单词选意思，选项都是拼写相近的词，专治 adapt / adopt / adept。</p><button class="primary" data-action="start-lookalike-drill">开始 10 题</button></article>
+        <article class="test-card test-card-wide"><span>06 · 词形</span><h3>词形填空</h3><p>看句子判断该用哪个形式：ability / able / enable / disable 这种。</p><button class="primary" data-action="start-form-drill">开始 10 题</button></article>
+        <article class="test-card test-card-wide"><span>07 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
+        <article class="test-card test-card-wide"><span>08 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
+      </div>
+    </details>`;
   }
 
   function renderQuick() {
@@ -4247,6 +4308,12 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
   function nextQuestion() {
     if (!session) return;
     session.index += 1;
+    if (session.endless && session.index >= session.questions.length - 2) {
+      for (let i = 0; i < 10; i += 1) {
+        const question = session.factory ? makeSingleQuestion(session.factory) : null;
+        if (question) session.questions.push(question);
+      }
+    }
     if (session.index >= session.questions.length) {
       if (session.mode && session.mode.startsWith('today')) {
         finishTodayStage();
@@ -4345,7 +4412,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       <section class="session-head">
         <div class="session-progress"><i style="width:${progress}%"></i></div>
         <div class="session-meta">
-          <span>${session.mode && session.mode.startsWith('today') ? `第 ${session.todayStage}/4 关 · ` : ''}${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}</span>
+          <span>${session.mode && session.mode.startsWith('today') ? `第 ${session.todayStage}/4 关 · ` : ''}${session.endless ? `${String(session.index + 1).padStart(2, '0')} · 无尽` : `${String(session.index + 1).padStart(2, '0')} / ${String(session.questions.length).padStart(2, '0')}`}</span>
           <span>✓ ${session.correct}</span>
           <button class="ghost-btn small" data-action="session-back">↩ 上一题</button>
           <button class="ghost-btn small" data-action="exit-session">退出</button>
@@ -4354,7 +4421,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       <article class="question-card enter" data-qtype="${esc(question.type)}">
         <div class="q-head">
           <span class="q-type">${esc(question.title)}</span>
-          <span class="q-mode">${session.mode && session.mode.startsWith('today') ? '今日闯关' : session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
+          <span class="q-mode">${session.mode && session.mode.startsWith('today') ? '今日闯关' : session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'single' ? (session.endless ? '单项 · 无尽' : '单项') : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
         <p class="q-prompt">${esc(question.prompt)}</p>
@@ -4892,6 +4959,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
         <p class="panel-note">首次下载约 110MB（模型 + WASM），之后离线可用、任意单词/句子都能读；比系统机械音自然。下载会占手机存储，流量不足时别点。</p>
         <button class="ghost" data-action="enable-kokoro">${state.settings.offlineVoice ? '检查/重新加载' : '启用离线语音（约 110MB）'}</button>
       </div>
+      <details class="settings-fold"><summary>数据、备份与同步</summary>
       <div class="panel">
         <div class="panel-head"><h3>本地自动备份</h3><span>${backupInfo() ? new Date(backupInfo().at).toLocaleString() : '暂无备份'}</span></div>
         <p class="panel-note">每次保存前会把上一份进度写成本地备份；浏览器清数据/换设备/换链接仍可能丢，重要进度请导出文件或生成同步码。当前备份包含 ${backupInfo() ? backupInfo().words : 0} 个词。</p>
@@ -4918,7 +4986,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
         <div class="panel-head"><h3>数据与边界</h3><span>data/cet4-listening</span></div>
         <p>${DATA.meta.coreCount} 个核心词；${DATA.meta.seedCount} 个精讲种子；直接可配图 ${DATA.meta.coverage.visualizable} 个，场景候选 ${DATA.meta.coverage.sceneCandidates} 个。发音使用浏览器系统语音，可切声音和语速；不预生成 2607 个音频。</p>
         <p class="muted">例句为原创考试语境，不是真题原文。词义与音标来自 ECDICT（MIT）；配图比例为启发式估算，落地前需人工复核与授权确认。</p>
-      </div>`;
+      </div>
+      </details>`;
   }
 
   function render() {
@@ -5232,6 +5301,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       startToday(false);
     } else if (action === 'start-today-heavy') {
       startToday(true);
+    } else if (action === 'single-test') {
+      startSingle(element.dataset.type, Boolean(document.getElementById('single-endless')?.checked));
     } else if (action === 'start-lookalike-drill') {
       startLookalikeDrill();
     } else if (action === 'start-form-drill') {
