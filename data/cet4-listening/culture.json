@@ -1,75 +1,433 @@
 {
-  "gear": {"tags": ["游戏", "装备"], "hooks": [
-    {"type": "game", "title": "Metal Gear Solid", "text": "《合金装备》标题里就有 gear；gear 本义是装备/齿轮，gaming gear 指游戏外设。"},
-    {"type": "music", "title": "Check your gear", "text": "乐队演出前 check your gear，就是检查器材。"}
-  ]},
-  "plug": {"tags": ["科技", "音乐"], "hooks": [
-    {"type": "tech", "title": "Plug and play", "text": "即插即用；plug 是插头，plug in 是插上电源。"},
-    {"type": "music", "title": "Plug a song", "text": "在音乐/播客里 plug 一首歌，就是推荐/打歌。"}
-  ]},
-  "rage": {"tags": ["游戏", "音乐"], "hooks": [
-    {"type": "game", "title": "Rage quit", "text": "游戏里气到摔手柄退出，叫 rage quit。"},
-    {"type": "music", "title": "Rage Against the Machine", "text": "这支乐队名字直译“对机器愤怒”，rage 是暴怒。"}
-  ]},
-  "hip": {"tags": ["音乐", "文化"], "hooks": [
-    {"type": "music", "title": "Hip-hop", "text": "hip-hop 是嘻哈文化；hip 本身也有“时髦、懂行”的意思。"}
-  ]},
-  "hardware": {"tags": ["科技"], "hooks": [
-    {"type": "tech", "title": "Hardware vs software", "text": "硬件是你能摸到的部分，软件是跑在上面的程序；企业 IT 常说 hardware/software stack。"}
-  ]},
-  "software": {"tags": ["科技"], "hooks": [
-    {"type": "tech", "title": "Enterprise software", "text": "企业软件；和 hardware 相对。"},
-    {"type": "tech", "title": "DSH Harness", "text": "DSH Harness 是运行 agent 的软件层——harness 不只是马具，也是“测试/运行框架”。"}
-  ]},
-  "harness": {"tags": ["科技"], "hooks": [
-    {"type": "tech", "title": "DSH Harness", "text": "把模型套进 harness 里跑任务：harness 原义马具，引申为“驾驭/测试框架”。"}
-  ]},
-  "alternative": {"tags": ["音乐", "文化"], "hooks": [
-    {"type": "music", "title": "Alternative rock", "text": "另类摇滚；alternative 就是“替代的/非主流的”，alt 是缩写。"}
-  ]},
-  "underground": {"tags": ["音乐", "文化"], "hooks": [
-    {"type": "music", "title": "Underground scene", "text": "地下音乐场景；underground 也可以指地铁/地下组织。"}
-  ]},
-  "culture": {"tags": ["文化"], "hooks": [
-    {"type": "culture", "title": "Pop culture", "text": "流行文化；gaming culture、hip-hop culture 都是文化圈层。"}
-  ]},
-  "fame": {"tags": ["文化"], "hooks": [
-    {"type": "culture", "title": "15 minutes of fame", "text": "安迪·沃霍尔的名言：每个人都能成名 15 分钟；fame 是名声，不是财富。"}
-  ]},
-  "stream": {"tags": ["科技", "游戏"], "hooks": [
-    {"type": "game", "title": "Live stream", "text": "直播流；streamer 是主播，data stream 是数据流。"}
-  ]},
-  "raid": {"tags": ["游戏"], "hooks": [
-    {"type": "game", "title": "Raid", "text": "游戏里的团队副本/突袭；现实里 police raid 是突击搜查。"}
-  ]},
-  "patch": {"tags": ["游戏", "科技"], "hooks": [
-    {"type": "game", "title": "Game patch", "text": "游戏补丁；software patch 是软件补丁，patch 本义补丁。"}
-  ]},
-  "virtual": {"tags": ["科技", "游戏"], "hooks": [
-    {"type": "game", "title": "VR", "text": "virtual reality 虚拟现实；virtual 是“虚拟的/实际上的”。"}
-  ]},
-  "digital": {"tags": ["科技", "文化"], "hooks": [
-    {"type": "culture", "title": "Digital culture", "text": "数字文化；digital native 是数字原住民。"}
-  ]},
-  "drama": {"tags": ["影视"], "hooks": [
-    {"type": "tv", "title": "TV drama", "text": "电视剧；K-drama 韩剧，drama 也指戏剧性事件。"}
-  ]},
-  "series": {"tags": ["影视"], "hooks": [
-    {"type": "tv", "title": "TV series", "text": "剧集；a series of 是一系列。"}
-  ]},
-  "band": {"tags": ["音乐"], "hooks": [
-    {"type": "music", "title": "Rock band", "text": "乐队；band 也有“带子/频段”的意思。"}
-  ]},
-  "festival": {"tags": ["音乐", "文化"], "hooks": [
-    {"type": "music", "title": "Music festival", "text": "音乐节；film festival 电影节。"}
-  ]},
-  "fashion": {"tags": ["文化"], "hooks": [
-    {"type": "culture", "title": "Fashion trend", "text": "时尚趋势；fashion 也能表示“方式”（in a ... fashion）。"}
-  ]},
-  "trend": {"tags": ["文化"], "hooks": [
-    {"type": "culture", "title": "Trend", "text": "趋势；on trend 是流行，trending 是上热搜。"}
-  ]},
-  "influence": {"tags": ["文化"], "hooks": [
-    {"type": "culture", "title": "Influencer", "text": "influence 是影响；influencer 是带货/影响者。"}
-  ]}
+ "gear": {
+  "tags": [
+   "游戏",
+   "装备"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Metal Gear Solid",
+    "text": "《合金装备》标题里就有 gear；gear 本义是装备/齿轮，gaming gear 指游戏外设。"
+   },
+   {
+    "type": "music",
+    "title": "Check your gear",
+    "text": "乐队演出前 check your gear，就是检查器材。"
+   }
+  ]
+ },
+ "plug": {
+  "tags": [
+   "科技",
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "tech",
+    "title": "Plug and play",
+    "text": "即插即用；plug 是插头，plug in 是插上电源。"
+   },
+   {
+    "type": "music",
+    "title": "Plug a song",
+    "text": "在音乐/播客里 plug 一首歌，就是推荐/打歌。"
+   }
+  ]
+ },
+ "rage": {
+  "tags": [
+   "游戏",
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Rage quit",
+    "text": "游戏里气到摔手柄退出，叫 rage quit。"
+   },
+   {
+    "type": "music",
+    "title": "Rage Against the Machine",
+    "text": "这支乐队名字直译“对机器愤怒”，rage 是暴怒。"
+   }
+  ]
+ },
+ "hip": {
+  "tags": [
+   "音乐",
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Hip-hop",
+    "text": "hip-hop 是嘻哈文化；hip 本身也有“时髦、懂行”的意思。"
+   }
+  ]
+ },
+ "hardware": {
+  "tags": [
+   "科技"
+  ],
+  "hooks": [
+   {
+    "type": "tech",
+    "title": "Hardware vs software",
+    "text": "硬件是你能摸到的部分，软件是跑在上面的程序；企业 IT 常说 hardware/software stack。"
+   }
+  ]
+ },
+ "software": {
+  "tags": [
+   "科技"
+  ],
+  "hooks": [
+   {
+    "type": "tech",
+    "title": "Enterprise software",
+    "text": "企业软件；和 hardware 相对。"
+   },
+   {
+    "type": "tech",
+    "title": "DSH Harness",
+    "text": "DSH Harness 是运行 agent 的软件层——harness 不只是马具，也是“测试/运行框架”。"
+   }
+  ]
+ },
+ "harness": {
+  "tags": [
+   "科技"
+  ],
+  "hooks": [
+   {
+    "type": "tech",
+    "title": "DSH Harness",
+    "text": "把模型套进 harness 里跑任务：harness 原义马具，引申为“驾驭/测试框架”。"
+   }
+  ]
+ },
+ "alternative": {
+  "tags": [
+   "音乐",
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Alternative rock",
+    "text": "另类摇滚；alternative 就是“替代的/非主流的”，alt 是缩写。"
+   }
+  ]
+ },
+ "underground": {
+  "tags": [
+   "音乐",
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Underground scene",
+    "text": "地下音乐场景；underground 也可以指地铁/地下组织。"
+   }
+  ]
+ },
+ "culture": {
+  "tags": [
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "Pop culture",
+    "text": "流行文化；gaming culture、hip-hop culture 都是文化圈层。"
+   }
+  ]
+ },
+ "fame": {
+  "tags": [
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "15 minutes of fame",
+    "text": "安迪·沃霍尔的名言：每个人都能成名 15 分钟；fame 是名声，不是财富。"
+   }
+  ]
+ },
+ "stream": {
+  "tags": [
+   "科技",
+   "游戏"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Live stream",
+    "text": "直播流；streamer 是主播，data stream 是数据流。"
+   }
+  ]
+ },
+ "raid": {
+  "tags": [
+   "游戏"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Raid",
+    "text": "游戏里的团队副本/突袭；现实里 police raid 是突击搜查。"
+   }
+  ]
+ },
+ "patch": {
+  "tags": [
+   "游戏",
+   "科技"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Game patch",
+    "text": "游戏补丁；software patch 是软件补丁，patch 本义补丁。"
+   }
+  ]
+ },
+ "virtual": {
+  "tags": [
+   "科技",
+   "游戏"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "VR",
+    "text": "virtual reality 虚拟现实；virtual 是“虚拟的/实际上的”。"
+   }
+  ]
+ },
+ "digital": {
+  "tags": [
+   "科技",
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "Digital culture",
+    "text": "数字文化；digital native 是数字原住民。"
+   }
+  ]
+ },
+ "drama": {
+  "tags": [
+   "影视"
+  ],
+  "hooks": [
+   {
+    "type": "tv",
+    "title": "TV drama",
+    "text": "电视剧；K-drama 韩剧，drama 也指戏剧性事件。"
+   }
+  ]
+ },
+ "series": {
+  "tags": [
+   "影视"
+  ],
+  "hooks": [
+   {
+    "type": "tv",
+    "title": "TV series",
+    "text": "剧集；a series of 是一系列。"
+   }
+  ]
+ },
+ "band": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Rock band",
+    "text": "乐队；band 也有“带子/频段”的意思。"
+   }
+  ]
+ },
+ "festival": {
+  "tags": [
+   "音乐",
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Music festival",
+    "text": "音乐节；film festival 电影节。"
+   }
+  ]
+ },
+ "fashion": {
+  "tags": [
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "Fashion trend",
+    "text": "时尚趋势；fashion 也能表示“方式”（in a ... fashion）。"
+   }
+  ]
+ },
+ "trend": {
+  "tags": [
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "Trend",
+    "text": "趋势；on trend 是流行，trending 是上热搜。"
+   }
+  ]
+ },
+ "influence": {
+  "tags": [
+   "文化"
+  ],
+  "hooks": [
+   {
+    "type": "culture",
+    "title": "Influencer",
+    "text": "influence 是影响；influencer 是带货/影响者。"
+   }
+  ]
+ },
+ "jazz": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Jazz up",
+    "text": "jazz 是爵士乐；jazz up 是“让……更有活力/更花哨”。"
+   }
+  ]
+ },
+ "classical": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Classical music",
+    "text": "古典音乐；classical 也有“经典的/传统的”意思。"
+   }
+  ]
+ },
+ "opera": {
+  "tags": [
+   "音乐",
+   "影视"
+  ],
+  "hooks": [
+   {
+    "type": "tv",
+    "title": "Soap opera",
+    "text": "肥皂剧；opera 本义歌剧，soap opera 是电视连续剧。"
+   }
+  ]
+ },
+ "orchestra": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Orchestra",
+    "text": "管弦乐团；动词 orchestrate 是“精心编排”。"
+   }
+  ]
+ },
+ "rhythm": {
+  "tags": [
+   "音乐",
+   "游戏"
+  ],
+  "hooks": [
+   {
+    "type": "game",
+    "title": "Rhythm game",
+    "text": "节奏游戏（如 Rhythm Heaven）；rhythm section 是乐队的节奏组。"
+   }
+  ]
+ },
+ "sample": {
+  "tags": [
+   "音乐",
+   "科技"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Sampling",
+    "text": "嘻哈/电子乐里的采样；data sample 是数据样本。"
+   }
+  ]
+ },
+ "tour": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Concert tour",
+    "text": "巡演；tour 也可指旅游/参观。"
+   }
+  ]
+ },
+ "chart": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Music chart",
+    "text": "音乐排行榜；chart-topping 是登顶。"
+   }
+  ]
+ },
+ "label": {
+  "tags": [
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "music",
+    "title": "Record label",
+    "text": "唱片公司；label 也可指标签/贴标签。"
+   }
+  ]
+ },
+ "studio": {
+  "tags": [
+   "影视",
+   "音乐"
+  ],
+  "hooks": [
+   {
+    "type": "anime",
+    "title": "Studio Ghibli",
+    "text": "吉卜力工作室；recording studio 是录音棚。"
+   }
+  ]
+ }
 }

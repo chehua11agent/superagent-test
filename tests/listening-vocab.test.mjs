@@ -287,8 +287,8 @@ test('词族：16 组词族，词形题有 1 个正确答案', () => {
   }
 });
 
-test('流行文化联想：23 个词，全部在 2607 核心词内', () => {
-  assert.equal(Object.keys(wordsDoc.culture).length, 23);
+test('流行文化联想：33 个词，全部在 2607 核心词内', () => {
+  assert.equal(Object.keys(wordsDoc.culture).length, 33);
   const ids = new Set(wordsDoc.words.map((word) => word.id));
   for (const key of Object.keys(wordsDoc.culture)) assert.ok(ids.has(key), key);
 });

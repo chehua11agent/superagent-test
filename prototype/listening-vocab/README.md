@@ -119,7 +119,7 @@ http://127.0.0.1:8080/prototype/listening-vocab/?demo=1
 
 ## 流行文化联想
 
-- `data/cet4-listening/culture.json` 收录 23 个词的游戏/音乐/影视/科技联想，如 gear ↔ Metal Gear、alternative ↔ alternative rock、underground ↔ 地下音乐、harness ↔ DSH Harness。
+- `data/cet4-listening/culture.json` 收录 33 个词的游戏/音乐/影视/科技联想，如 gear ↔ Metal Gear、alternative ↔ alternative rock、underground ↔ 地下音乐、harness ↔ DSH Harness。
 - 词库可筛「文化联想」；详情/反馈显示「流行文化联想」块；搜索可搜到联想标题和文本。
 - 这些是记忆钩子，不是词源或考试定义；不把歌词/台词长段搬进来。
 
