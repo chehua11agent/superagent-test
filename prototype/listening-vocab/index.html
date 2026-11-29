@@ -2167,10 +2167,10 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
 (function () {
   'use strict';
   if (window.KokoroVoice) return;
-  const RAW_BASE = 'https://raw.githubusercontent.com/chehua11agent/superagent-test/agent/listening-vocab-cet4-ec44d9c39150/prototype/listening-vocab/kokoro/';
-  const BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? 'kokoro/' : RAW_BASE;
+  const CDN_BASE = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@agent/listening-vocab-cet4-ec44d9c39150/prototype/listening-vocab/kokoro/';
+  const BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? 'kokoro/' : CDN_BASE;
   const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
-  const PARTS = 5;
+  const PARTS = 7;
   let tts = null;
   let loading = null;
   let ready = false;
@@ -2184,7 +2184,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       let mod;
       try { mod = await import(localWeb); } catch (error) { mod = await import(cdnWeb); }
       const { KokoroTTS, env } = mod;
-      env.wasmPaths = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@b0ead24e83c4ea7aa58a56c2fd63036027133453/prototype/listening-vocab/kokoro/ort/';
+      env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
       env.allowLocalModels = false;
       env.allowRemoteModels = true;
       const originalFetch = window.fetch.bind(window);
@@ -2196,8 +2196,8 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
         if (rel === 'onnx/model_quantized.onnx') {
           const buffers = [];
           for (let i = 0; i < PARTS; i += 1) {
-            if (onProgress) onProgress({ status: 'download', file: `model.part${i}`, progress: (i / PARTS) * 100 });
-            const response = await originalFetch(`${BASE}model.part${i}`, init);
+            if (onProgress) onProgress({ status: 'download', file: `model.chunk${i}`, progress: (i / PARTS) * 100 });
+            const response = await originalFetch(`${BASE}model.chunk${i}`, init);
             if (!response.ok) throw new Error(`模型分片 ${i} 读取失败`);
             buffers.push(await response.arrayBuffer());
           }
