@@ -14,7 +14,7 @@
     if (ready && tts) return tts;
     if (loading) return loading;
     loading = (async () => {
-      const mod = await import(new URL(BASE + 'kokoro.web.js', window.location.href).href);
+      const mod = await import(new URL('kokoro/kokoro.web.js', window.location.href).href);
       const { KokoroTTS, env } = mod;
       env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
       env.allowLocalModels = false;
