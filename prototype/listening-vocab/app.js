@@ -374,11 +374,56 @@
     tryNext();
   }
 
+  function playAudioUrl(url) {
+    stopFallbackAudio();
+    setSpeaking(true);
+    const audio = new Audio(url);
+    audio.playbackRate = Math.max(0.5, Math.min(1.5, state.settings.rate || 0.9));
+    audio.onended = () => setSpeaking(false);
+    audio.onerror = () => setSpeaking(false);
+    audio.play().catch(() => setSpeaking(false));
+  }
+
+  async function enableKokoro() {
+    if (!window.KokoroVoice) { toast('离线语音脚本未加载，请刷新。'); return; }
+    if (state.settings.offlineVoice && window.KokoroVoice.isReady()) { toast('离线语音已启用。'); return; }
+    toast('开始下载离线语音，约 110MB…');
+    try {
+      await window.KokoroVoice.load((progress) => {
+        if (progress && typeof progress.progress === 'number') toast(`离线语音下载 ${Math.round(progress.progress)}%`);
+      });
+      state.settings.offlineVoice = true;
+      saveState();
+      toast('离线语音已启用，之后可离线使用。');
+      render();
+    } catch (error) {
+      console.warn(error);
+      toast('离线语音加载失败，可能网络或浏览器不支持 WebAssembly。');
+    }
+  }
+
+  function speakKokoro(text, options = {}) {
+    if (!window.KokoroVoice) { toast('离线语音脚本未加载。'); return; }
+    stopFallbackAudio();
+    setSpeaking(true);
+    window.KokoroVoice.speak(text, state.settings.rate || 1).then((url) => {
+      playAudioUrl(url);
+    }).catch((error) => {
+      console.warn(error);
+      setSpeaking(false);
+      toast('离线语音生成失败，已切回在线发音。');
+      fallbackSpeak(text, options, () => {
+        if (state.settings.systemTtsFallback) speakSystem(text, options);
+      });
+    });
+  }
+
   function speak(text, options = {}) {
     if (!text) return;
     stopFallbackAudio();
     clearTimeout(speechStartedTimer);
     if (playExampleSample(text)) return;
+    if (state.settings.offlineVoice) { speakKokoro(text, options); return; }
     if (!window.EXAMPLE_AUDIO && /[.!?]/.test(String(text))) {
       pendingExampleAudio = text;
       loadExampleAudio();
@@ -882,7 +927,7 @@
         <div>
           <span class="eyebrow small">COLD START · 3–5 MIN</span>
           <h3>先花几分钟，量一下你现在认识多少</h3>
-          <p>按词频带抽 125 个词，只判断“认识 / 模糊 / 不认识”，估算词汇量并初始化复习队列。想全过 2607 词也可以，随时能停。</p>
+          <p>按词频带抽 125 个词，看词选正确意思（选项是形近词的意思），估算词汇量并初始化复习队列。想全过 2607 词也可以，随时能停。</p>
         </div>
         <div class="quick-actions">
           <button class="ghost" data-action="nav" data-screen="sweep">进入快测</button>
@@ -980,7 +1025,8 @@
       answers: {},
       startedAt: Date.now(),
       finishedAt: null,
-      estimate: null
+      estimate: null,
+      current: null
     };
     saveState();
     screen = 'sweep';
@@ -991,6 +1037,26 @@
     return sweep.queue.map((id) => INDEX.byId.get(id)).filter(Boolean);
   }
 
+  function sweepChoose(index) {
+    if (!state.sweep || state.sweep.done) return;
+    const item = INDEX.byId.get(state.sweep.queue[state.sweep.index]);
+    if (!item) return;
+    if (!state.sweep.current || state.sweep.current.id !== item.id) {
+      state.sweep.current = { id: item.id, options: Q.makeLookalikeMeanings(item, ALL, rng, 4).options };
+    }
+    const option = state.sweep.current.options[index];
+    if (!option) return;
+    if (option.correct) {
+      toast(`✓ ${item.meaning}`);
+      sfx('correct');
+      sweepAnswer('known');
+    } else {
+      toast(`正确答案：${item.meaning}`);
+      sfx('wrong');
+      sweepAnswer('unknown');
+    }
+  }
+
   function sweepAnswer(rating) {
     if (!state.sweep || state.sweep.done) return;
     const sweep = state.sweep;
@@ -999,6 +1065,7 @@
     sweep.answers[id] = rating;
     SRS.seedFromSweep(state, id, rating, Date.now());
     sweep.index += 1;
+    sweep.current = null;
     if (sweep.index >= sweep.queue.length) {
       sweep.done = true;
       sweep.finishedAt = Date.now();
@@ -1026,7 +1093,7 @@
             <button class="ghost" data-action="sweep-start" data-mode="full">全量过词 · 2607 词</button>
           </div>
           <div class="sweep-rules">
-            <div><span>01</span><strong>只看词，不看释义</strong><p>凭第一反应选“认识 / 模糊 / 不认识”，不要停下来回忆。</p></div>
+            <div><span>01</span><strong>只看词，不看释义</strong><p>选正确意思选“认识 / 模糊 / 不认识”，不要停下来回忆。</p></div>
             <div><span>02</span><strong>抽样按词频分层</strong><p>5 个词频带按 40/30/25/20/10 抽，高频多抽、低频少抽，避免只测到不考的词。</p></div>
             <div><span>03</span><strong>只知一部分也算“模糊”</strong><p>大概不确定、只记得其中几个意思，都选「模糊 / 部分」；“认识”只给 3 天后的验证机会。</p></div>
           </div>
@@ -1062,18 +1129,17 @@
         <article class="sweep-card">
           <div class="q-head">
             <span class="q-type">快速检测 · ${sweep.mode === 'full' ? '全量过词' : '分层抽样'}</span>
-            <span class="q-mode">凭第一反应</span>
+            <span class="q-mode">选正确意思</span>
           </div>
           <div class="sweep-word">${esc(item.word)}</div>
           <div class="sweep-phonetic">${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</div>
-          <p class="sweep-prompt">你认识这个词吗？</p>
-          <div class="sweep-actions">
-            <button class="sweep-btn known" data-action="sweep-rate" data-value="known"><strong>认识</strong><small>1</small></button>
-            <button class="sweep-btn fuzzy" data-action="sweep-rate" data-value="fuzzy"><strong>模糊 / 部分</strong><small>2</small></button>
-            <button class="sweep-btn unknown" data-action="sweep-rate" data-value="unknown"><strong>不认识</strong><small>3</small></button>
-          </div>
+          <p class="sweep-prompt">选出正确的中文意思（选项是形近词的意思）</p>
+          <div class="sweep-options">${(() => {
+            if (!sweep.current || sweep.current.id !== item.id) sweep.current = { id: item.id, options: Q.makeLookalikeMeanings(item, ALL, rng, 4).options };
+            return sweep.current.options.map((option, index) => `<button class="sweep-option" data-action="sweep-choose" data-index="${index}"><small>${String.fromCharCode(65 + index)}</small>${esc(option.text)}</button>`).join('');
+          })()}</div>
           <div class="sweep-foot">
-            <span>自评只做冷启动；“认识”3 天后用题目验证。</span>
+            <span>看词选义，答错记不认识；选项来自拼写相近的词。</span>
             <button class="ghost-btn small" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
           </div>
         </article>
@@ -1248,6 +1314,15 @@
         }
       }
     }
+  }
+
+  function startLookalikeDrill() {
+    const questions = Q.shuffle(ALL, rng).slice(0, 40).map((item) => Q.makeLookalikeQuestion(item, ALL, rng)).slice(0, 10);
+    if (!questions.length) return;
+    session = { mode: 'lookalike', packId: null, questions, index: 0, correct: 0, answered: 0, wrongWords: new Map(), done: false, startedAt: Date.now(), snapshots: [], current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null } };
+    screen = 'session';
+    render();
+    queueAutoPlay();
   }
 
   function startFormDrill() {
@@ -1646,7 +1721,7 @@
   function renderCustomTest() {
     const types = [
       ['meaning', '听音选义'], ['word', '听音选词'], ['spelling', '拼写'], ['order', '句子排序'],
-      ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['form', '词形填空'], ['song', '歌词填空']
+      ['synonym', '同义替换'], ['cloze', '选词填空'], ['dictation', '听写句子'], ['form', '词形填空'], ['lookalike', '形近词选义'], ['song', '歌词填空']
     ];
     const warmups = [['none', '不热身'], ['en-zh', '英文 ↔ 中文'], ['audio-en', '语音 ↔ 英文'], ['audio-zh', '语音 ↔ 中文'], ['double', '双连线：英文+读音+中文'], ['contrast-match', '相近词配对']];
     return `<section class="section-head"><div><span class="eyebrow small">CUSTOM TEST</span><h2>自定义测验</h2></div><span class="muted">选题型 / 题量 / 热身，一次配好</span></section>
@@ -1676,7 +1751,9 @@
       const item = pool[index % pool.length];
       const type = typeList[index % typeList.length];
       let question = null;
-      if (type === 'form') {
+      if (type === 'lookalike') {
+        question = Q.makeLookalikeQuestion(item, ALL, rng);
+      } else if (type === 'form') {
         const family = FAMILIES[index % Math.max(1, FAMILIES.length)];
         question = Q.makeWordFormQuestion(family, rng);
         if (question) {
@@ -1722,9 +1799,10 @@
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
       <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
             <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button><button class="ghost" data-action="start-contrast-match">相近词配对</button></div></article>
-      <article class="test-card test-card-wide"><span>04 · 词形</span><h3>词形填空</h3><p>看句子判断该用哪个形式：ability / able / enable / disable 这种。</p><button class="primary" data-action="start-form-drill">开始 10 题</button></article>
-      <article class="test-card test-card-wide"><span>05 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
-      <article class="test-card test-card-wide"><span>06 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>04 · 形近</span><h3>形近词选义</h3><p>看单词选意思，选项都是拼写相近的词，专治 adapt / adopt / adept。</p><button class="primary" data-action="start-lookalike-drill">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>05 · 词形</span><h3>词形填空</h3><p>看句子判断该用哪个形式：ability / able / enable / disable 这种。</p><button class="primary" data-action="start-form-drill">开始 10 题</button></article>
+      <article class="test-card test-card-wide"><span>06 · 自定义</span><h3>自己配一套</h3><p>选题型、题量、热身连线；歌词/听写/填空/连线都能组合。</p><button class="primary" data-action="open-custom">打开自定义测验</button></article>
+      <article class="test-card test-card-wide"><span>07 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
     </div>`;
   }
 
@@ -1764,7 +1842,7 @@
         <button class="quick-btn fuzzy" data-action="quick-rate" data-value="fuzzy"><strong>模糊</strong><small>2</small></button>
         <button class="quick-btn unknown" data-action="quick-rate" data-value="unknown"><strong>不认识</strong><small>3</small></button>
       </div>
-      <p class="quick-note">一张卡一个词，凭第一反应按 1/2/3；不认识会立刻进复习，模糊明天进队列。结果只存本机。</p>
+      <p class="quick-note">一张卡一个词，选正确意思按 1/2/3；不认识会立刻进复习，模糊明天进队列。结果只存本机。</p>
     </section>`;
   }
 
@@ -2295,7 +2373,7 @@
   }
 
   function typeLabel(type) {
-    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', cloze: '选词填空', dictation: '听写句子', form: '词形填空', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
+    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', cloze: '选词填空', dictation: '听写句子', form: '词形填空', lookalike: '形近词选义', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
   }
 
   function filteredLibrary() {
@@ -2575,6 +2653,11 @@
           </div>
           <p class="panel-note">清空只影响这台浏览器的 localStorage，不会动仓库数据。</p>
         </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>离线语音 Kokoro</h3><span>${state.settings.offlineVoice ? '已启用' : '未启用'}</span></div>
+        <p class="panel-note">首次下载约 110MB（模型 + WASM），之后离线可用、任意单词/句子都能读；比系统机械音自然。下载会占手机存储，流量不足时别点。</p>
+        <button class="ghost" data-action="enable-kokoro">${state.settings.offlineVoice ? '检查/重新加载' : '启用离线语音（约 110MB）'}</button>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>本地自动备份</h3><span>${backupInfo() ? new Date(backupInfo().at).toLocaleString() : '暂无备份'}</span></div>
@@ -2916,6 +2999,8 @@
       startToday(false);
     } else if (action === 'start-today-heavy') {
       startToday(true);
+    } else if (action === 'start-lookalike-drill') {
+      startLookalikeDrill();
     } else if (action === 'start-form-drill') {
       startFormDrill();
     } else if (action === 'song-quiz') {
@@ -2950,6 +3035,8 @@
       quickExit();
     } else if (action === 'sweep-start') {
       startSweep(element.dataset.mode || 'sample');
+    } else if (action === 'sweep-choose') {
+      sweepChoose(Number(element.dataset.index));
     } else if (action === 'sweep-rate') {
       sweepAnswer(element.dataset.value);
     } else if (action === 'sweep-exit') {
@@ -3058,6 +3145,8 @@
       saveState();
       toast('已载入演示进度；可在设置恢复上一份备份。');
       render();
+    } else if (action === 'enable-kokoro') {
+      enableKokoro();
     } else if (action === 'restore-backup') {
       restoreBackup();
     } else if (action === 'reset') {
