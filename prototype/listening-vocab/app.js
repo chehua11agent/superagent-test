@@ -92,6 +92,7 @@
   for (const family of FAMILIES) for (const member of family.members || []) FAMILY_BY_WORD.set(member.word.toLowerCase(), family);
   const CONTRAST_GROUPS = DATA.contrast && Array.isArray(DATA.contrast.groups) ? DATA.contrast.groups : [];
   const PLAYLISTS = Array.isArray(DATA.playlists) ? DATA.playlists : [];
+  const SONG_CANDIDATES = PLAYLISTS.flatMap((playlist) => (playlist.songs || []).flatMap((song) => Object.keys(song.snippets || {}).map((word) => ({ playlist, song, line: song.snippets[word], item: INDEX.byId.get(word) })).filter((candidate) => candidate.item)));
   const CONTRAST_BY_WORD = new Map();
   for (const group of CONTRAST_GROUPS) for (const word of group.words || []) {
     const key = String(word.word).toLowerCase();
@@ -680,9 +681,8 @@
           <h1>15 天，把耳朵<br /><em>叫醒。</em></h1>
           <p class="lede">听音 → 词义 / 拼写。2607 个四级核心词按掌握度加权抽题，错词优先、按需 TTS；不做游戏，只做能每天打开的训练台。</p>
           <div class="hero-actions">
-            <button class="primary big" data-action="start" data-mode="mix">开始今日 15 题 <span>→</span></button>
-            <button class="ghost" data-action="nav" data-screen="sweep">先测词汇量</button>
-            <button class="ghost" data-action="quick-start">速认 2607</button>
+            <button class="primary big" data-action="start-today">开始今日测验 <span>→</span></button>
+            <button class="ghost" data-action="nav" data-screen="quick">速测 / 词汇量</button>
           </div>
           <div class="matching-strip">
             <button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文 连连看</button>
@@ -1070,6 +1070,11 @@
         insert(question);
       }
     }
+    if (SONG_CANDIDATES.length) {
+      const candidate = SONG_CANDIDATES[Math.floor(rng() * SONG_CANDIDATES.length)];
+      const question = Q.makeSongQuestion(candidate, ALL, rng);
+      if (question) insert(question);
+    }
     if (diag.partial.length) {
       const family = FAMILY_BY_WORD.get(diag.partial[0].item.word.toLowerCase());
       if (family) {
@@ -1082,11 +1087,44 @@
     }
   }
 
-  function startMatching(mode = 'en-zh') {
+  function startSongQuiz() {
+    if (!SONG_CANDIDATES.length) {
+      toast('还没有带歌词片段的歌曲。');
+      return;
+    }
+    const questions = Q.shuffle(SONG_CANDIDATES, rng).slice(0, 10).map((candidate) => Q.makeSongQuestion(candidate, ALL, rng)).filter(Boolean);
+    if (!questions.length) {
+      toast('暂时没有可出的歌词题。');
+      return;
+    }
+    session = {
+      mode: 'song',
+      packId: null,
+      questions,
+      index: 0,
+      correct: 0,
+      answered: 0,
+      wrongWords: new Map(),
+      done: false,
+      startedAt: Date.now(),
+      snapshots: [],
+      current: { answered: false, selectedIndex: null, orderAnswer: [], orderBank: [], match: null }
+    };
+    screen = 'session';
+    render();
+  }
+
+  function startToday() {
+    const modes = ['en-zh', 'audio-en', 'audio-zh'];
+    const index = new Date().getDate() % modes.length;
+    startMatching(modes[index], { today: true });
+  }
+
+  function startMatching(mode = 'en-zh', options = {}) {
     const pool = SRS.selectWords(ALL, state, Date.now(), 12, rng);
     const board = Q.makeMatchBoard(pool, mode, rng, 6);
     if (!board) return;
-    matchBoard = { ...board, matched: new Set(), wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null };
+    matchBoard = { ...board, matched: new Set(), wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
     screen = 'matching';
     render();
   }
@@ -1141,12 +1179,12 @@
           <span class="eyebrow small">${esc(modeLabel)}</span>
           <h2>全部连上了</h2>
           <p>${board.pairs.length} 组，错了 ${board.wrong} 次，用时 ${seconds} 秒；每个词都已记一次复习。</p>
-          <div class="field-row"><button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button><button class="ghost" data-action="matching-exit">回首页</button></div>
+          <div class="field-row">${board.today ? `<button class="primary" data-action="start" data-mode="mix">继续今日混合题</button><button class="ghost" data-action="song-quiz">再做 10 道歌词题</button>` : `<button class="primary" data-action="matching-again" data-mode="${esc(board.mode)}">再来一局</button>`}<button class="ghost" data-action="matching-exit">回首页</button></div>
         </div>
       </section>`;
     }
     return `<section class="matching-screen">
-      <div class="quick-top"><span class="eyebrow small">MATCHING · ${esc(modeLabel)}</span><span class="muted">${board.matched.size} / ${board.pairs.length} 组</span><button class="ghost-btn small" data-action="matching-exit">退出</button></div>
+      <div class="quick-top"><span class="eyebrow small">${board.today ? '今日测验 · 第 1 关' : 'MATCHING'} · ${esc(modeLabel)}</span><span class="muted">${board.matched.size} / ${board.pairs.length} 组</span><button class="ghost-btn small" data-action="matching-exit">退出</button></div>
       <div class="session-progress"><i style="width:${(board.matched.size / board.pairs.length) * 100}%"></i></div>
       <p class="matching-hint">先点左边一个，再点右边对应的；语音题会先读出来。连错不扣分，会重来。</p>
       <div class="matching-board">
@@ -1202,12 +1240,25 @@
 
   function quickExit() {
     quick = null;
-    screen = 'home';
+    screen = 'quick';
     render();
   }
 
+  function renderQuickHub() {
+    return `<section class="section-head">
+      <div><span class="eyebrow small">TEST LAB</span><h2>速测</h2></div>
+      <span class="muted">抽样/全量/连线/歌曲，都从这一个入口进</span>
+    </section>
+    <div class="test-hub">
+      <article class="test-card"><span>01 · 抽样</span><h3>快测词汇量</h3><p>125 词分层抽样，估算词汇量并初始化 SRS；3–5 分钟。</p><button class="primary" data-action="sweep-start" data-mode="sample">开始 125 词</button></article>
+      <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
+      <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button></div></article>
+      <article class="test-card test-card-wide"><span>04 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
+    </div>`;
+  }
+
   function renderQuick() {
-    if (!quick) return '';
+    if (!quick) return renderQuickHub();
     if (quick.done) {
       const minutes = Math.max(1, Math.round((Date.now() - quick.startedAt) / 60000));
       return `<section class="quick-screen">
@@ -1511,8 +1562,9 @@
           <span class="q-type">${esc(question.title)}</span>
           <span class="q-mode">${session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
+        ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
         <p class="q-prompt">${esc(question.prompt)}</p>
-        ${question.type === 'match' || question.type === 'contrast' ? '' : `
+        ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' ? '' : `
           <div class="audio-zone">
             <button class="audio-btn" data-action="play" aria-label="播放发音">
               <span class="audio-pulse"></span>
@@ -1760,7 +1812,7 @@
   }
 
   function typeLabel(type) {
-    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', match: '听音连线', see: '听音看义' })[type] || type;
+    return ({ meaning: '听音选义', word: '听音选词', spelling: '听音拼写', order: '句子排序', synonym: '同义替换', match: '听音连线', see: '听音看义', song: '歌词填空' })[type] || type;
   }
 
   function filteredLibrary() {
@@ -2299,8 +2351,7 @@
       return;
     }
     if (action === 'nav') {
-      if (element.dataset.screen === 'quick') startQuick();
-      else navTo(element.dataset.screen || 'home');
+      navTo(element.dataset.screen || 'home');
     } else if (action === 'playlist-open') {
       const input = document.getElementById('playlist-url');
       const platform = document.getElementById('playlist-platform');
@@ -2324,6 +2375,10 @@
       startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
       startDiagnosis();
+    } else if (action === 'start-today') {
+      startToday();
+    } else if (action === 'song-quiz') {
+      startSongQuiz();
     } else if (action === 'start-matching') {
       startMatching(element.dataset.mode || 'en-zh');
     } else if (action === 'match-left') {
