@@ -53,6 +53,7 @@
         volume: 1,
         sfx: true,
         motion: true,
+        onlineTts: true,
         newPerDay: 20
       }
     };
