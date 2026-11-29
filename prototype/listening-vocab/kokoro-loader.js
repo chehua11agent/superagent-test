@@ -2,10 +2,12 @@
 (function () {
   'use strict';
   if (window.KokoroVoice) return;
-  const RAW_BASE = 'https://raw.githubusercontent.com/chehua11agent/superagent-test/agent/listening-vocab-cet4-ec44d9c39150/prototype/listening-vocab/kokoro/';
-  const BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? 'kokoro/' : RAW_BASE;
+  const LOCAL_BASE = 'kokoro/';
+  const CDN_BASE = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@agent/listening-vocab-cet4-ec44d9c39150/prototype/listening-vocab/kokoro/';
+  const BASE = LOCAL_BASE;
+  const MODEL_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:') ? LOCAL_BASE : CDN_BASE;
   const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
-  const PARTS = 5;
+  const PARTS = 7;
   let tts = null;
   let loading = null;
   let ready = false;
@@ -19,7 +21,7 @@
       let mod;
       try { mod = await import(localWeb); } catch (error) { mod = await import(cdnWeb); }
       const { KokoroTTS, env } = mod;
-      env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
+      env.wasmPaths = new URL((MODEL_BASE === LOCAL_BASE ? LOCAL_BASE : CDN_BASE) + 'ort/', window.location.href).href;
       env.allowLocalModels = false;
       env.allowRemoteModels = true;
       const originalFetch = window.fetch.bind(window);
@@ -31,8 +33,8 @@
         if (rel === 'onnx/model_quantized.onnx') {
           const buffers = [];
           for (let i = 0; i < PARTS; i += 1) {
-            if (onProgress) onProgress({ status: 'download', file: `model.part${i}`, progress: (i / PARTS) * 100 });
-            const response = await originalFetch(`${BASE}model.part${i}`, init);
+            if (onProgress) onProgress({ status: 'download', file: `model.chunk${i}`, progress: (i / PARTS) * 100 });
+            const response = await originalFetch(`${MODEL_BASE}model.chunk${i}`, init);
             if (!response.ok) throw new Error(`模型分片 ${i} 读取失败`);
             buffers.push(await response.arrayBuffer());
           }
