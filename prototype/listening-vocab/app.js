@@ -91,6 +91,7 @@
   const FAMILY_BY_WORD = new Map();
   for (const family of FAMILIES) for (const member of family.members || []) FAMILY_BY_WORD.set(member.word.toLowerCase(), family);
   const CONTRAST_GROUPS = DATA.contrast && Array.isArray(DATA.contrast.groups) ? DATA.contrast.groups : [];
+  const PLAYLISTS = Array.isArray(DATA.playlists) ? DATA.playlists : [];
   const CONTRAST_BY_WORD = new Map();
   for (const group of CONTRAST_GROUPS) for (const word of group.words || []) {
     const key = String(word.word).toLowerCase();
@@ -185,7 +186,9 @@
   let state = params.get('demo') === '1' ? demoState() : loadState();
   let screen = 'home';
   let session = null;
+  let quick = null;
   let detailId = null;
+  let playlistView = null;
   let detailOrigin = 'library';
   let voices = [];
   let rng = Q.mulberry32(Date.now() % 0xffffff);
@@ -199,7 +202,9 @@
     settingsNote: '',
     syncCode: '',
     contrastQuery: '',
-    contrastLimit: 24
+    contrastLimit: 24,
+    playlistError: '',
+    manualWords: null
   };
 
   function todayKey() {
@@ -425,6 +430,85 @@
     </div>`;
   }
 
+  function findPlaylist(url, platform = 'auto') {
+    const value = String(url || '').trim();
+    let match = value.match(/qq-[0-9]+/i);
+    if (match) return PLAYLISTS.find((playlist) => playlist.id === match[0]) || null;
+    match = value.match(/ne-[0-9]+/i);
+    if (match) return PLAYLISTS.find((playlist) => playlist.id === match[0]) || null;
+    match = value.match(/(?:playlist\/|disstid=)([0-9]+)/i);
+    if (match) return PLAYLISTS.find((playlist) => playlist.platform === 'qq' && playlist.id === `qq-${match[1]}`) || null;
+    match = value.match(/(?:playlist\?id=|playlist\/)([0-9]+)/i);
+    if (match) return PLAYLISTS.find((playlist) => playlist.platform === 'netease' && playlist.id === `ne-${match[1]}`) || null;
+    if (platform === 'qq' || platform === 'netease') return PLAYLISTS.find((playlist) => playlist.platform === platform && value.includes(playlist.id)) || null;
+    return null;
+  }
+
+  function openPlaylist(url, platform = 'auto') {
+    const found = findPlaylist(url, platform);
+    if (found) {
+      playlistView = found;
+      ui.playlistError = '';
+    } else {
+      playlistView = null;
+      ui.playlistError = '这个歌单还没缓存。静态页不能跨域抓 QQ/网易云页面；先用导入脚本生成索引，或直接粘贴歌名/歌词做即时匹配。';
+    }
+    render();
+  }
+
+  function matchTextToWords(text) {
+    const known = new Set(ALL.map((item) => item.id));
+    const tokens = String(text || '').toLowerCase().replace(/[’]/g, "'").match(/[a-z]+(?:'[a-z]+)?/g) || [];
+    return [...new Set(tokens.filter((token) => known.has(token)))].map((id) => INDEX.byId.get(id)).filter(Boolean);
+  }
+
+  function renderPlaylistSongs(playlist) {
+    return `<article class="playlist-card">
+      <div class="playlist-head">
+        <div><span class="eyebrow small">${playlist.platform === 'qq' ? 'QQ MUSIC' : 'NETEASE'}</span><h2>${esc(playlist.title)}</h2><p>${esc(playlist.owner || '')} · ${playlist.songs.length} 首</p></div>
+        <a class="ghost-btn small" href="${esc(playlist.url)}" target="_blank" rel="noopener">打开官方歌单</a>
+      </div>
+      <div class="playlist-songs">
+        ${playlist.songs.map((song) => `<div class="playlist-song">
+          <div class="playlist-song-title"><strong>${esc(song.title)}</strong><span>${esc(song.artist)}</span></div>
+          <div class="playlist-word-chips">${(song.words || []).map((id) => {
+            const item = INDEX.byId.get(id);
+            return item ? `<button class="word-chip" data-action="open-detail" data-id="${esc(item.id)}">${esc(item.word)}<small>${esc(item.pos || '')}</small></button>` : '';
+          }).join('') || '<span class="muted">这首歌没有命中四级词</span>'}</div>
+          <a class="playlist-song-link" href="${esc(song.url)}" target="_blank" rel="noopener">听这首歌 →</a>
+        </div>`).join('')}
+      </div>
+      <p class="panel-note">只显示命中的四级词和官方跳转，不存歌词全文；匹配基于歌名/歌手和歌词索引。</p>
+    </article>`;
+  }
+
+  function renderPlaylists() {
+    const playlist = playlistView;
+    return `<section class="section-head">
+      <div><span class="eyebrow small">MUSIC × VOCAB</span><h2>听歌学词</h2></div>
+      <span class="muted">${PLAYLISTS.length} 个已缓存歌单 · 只做索引和跳转</span>
+    </section>
+    <div class="playlist-import">
+      <select id="playlist-platform" class="search-input playlist-platform"><option value="auto">自动识别</option><option value="qq">QQ 音乐</option><option value="netease">网易云</option></select>
+      <input id="playlist-url" class="search-input" type="url" placeholder="粘贴 QQ 音乐 / 网易云歌单链接…" autocomplete="off" />
+      <button class="primary" data-action="playlist-open">打开</button>
+    </div>
+    <p class="panel-note">公开歌单会生成歌名 + 四级词索引；当前静态版只读已缓存歌单，不跨域抓页面、不嵌歌词/音频。</p>
+    <div class="playlist-samples">
+      ${PLAYLISTS.map((entry) => `<button class="playlist-sample" data-action="playlist-demo" data-id="${esc(entry.id)}">
+        <span>${entry.platform === 'qq' ? 'QQ 音乐' : '网易云'}</span><strong>${esc(entry.title)}</strong><small>${entry.songs.length} 首 · ${new Set(entry.songs.flatMap((song) => song.words || [])).size} 个四级词</small>
+      </button>`).join('')}
+    </div>
+    ${ui.playlistError ? `<div class="playlist-error">${esc(ui.playlistError)}</div>` : ''}
+    ${playlist ? renderPlaylistSongs(playlist) : ''}
+    <div class="manual-match">
+      <div class="panel-head"><h3>粘贴歌名 / 歌词，临时匹配</h3><span>不保存原文</span></div>
+      <textarea id="manual-lyrics" rows="4" placeholder="把一首歌的歌名/歌词粘进来，自动标出里面的四级词…"></textarea>
+      <div class="field-row"><button class="ghost" data-action="playlist-match">匹配四级词</button></div>
+      ${ui.manualWords ? `<div class="manual-words">${ui.manualWords.map((item) => `<button class="word-chip" data-action="open-detail" data-id="${esc(item.id)}">${esc(item.word)}<small>${esc(item.pos || '')}</small></button>`).join('') || '<span class="muted">没有命中四级词</span>'}</div>` : ''}
+    </div>`;
+  }
+
   function filteredContrastGroups() {
     const query = ui.contrastQuery.trim().toLowerCase();
     if (!query) return CONTRAST_GROUPS;
@@ -580,6 +664,7 @@
           <div class="hero-actions">
             <button class="primary big" data-action="start" data-mode="mix">开始今日 15 题 <span>→</span></button>
             <button class="ghost" data-action="nav" data-screen="sweep">先测词汇量</button>
+            <button class="ghost" data-action="quick-start">速认 2607</button>
           </div>
           <div class="hero-meta">
             <span>${DATA.meta.coreCount} 词库</span>
@@ -972,6 +1057,79 @@
         }
       }
     }
+  }
+
+  function startQuick() {
+    quick = {
+      ids: ALL.map((item) => item.id),
+      index: 0,
+      counts: { known: 0, fuzzy: 0, unknown: 0 },
+      showMeaning: false,
+      startedAt: Date.now(),
+      done: false
+    };
+    screen = 'quick';
+    render();
+  }
+
+  function quickRate(value) {
+    if (!quick || quick.done) return;
+    const item = INDEX.byId.get(quick.ids[quick.index]);
+    if (!item) return;
+    SRS.seedFromSweep(state, item.id, value);
+    quick.counts[value] += 1;
+    quick.index += 1;
+    quick.showMeaning = false;
+    if (quick.index >= quick.ids.length) quick.done = true;
+    saveState();
+    sfx(value === 'known' ? 'correct' : 'tick');
+    render();
+  }
+
+  function quickExit() {
+    quick = null;
+    screen = 'home';
+    render();
+  }
+
+  function renderQuick() {
+    if (!quick) return '';
+    if (quick.done) {
+      const minutes = Math.max(1, Math.round((Date.now() - quick.startedAt) / 60000));
+      return `<section class="quick-screen">
+        <div class="quick-top"><span class="eyebrow small">QUICK RECOGNITION</span><button class="ghost-btn small" data-action="quick-exit">回首页</button></div>
+        <div class="quick-summary">
+          <span class="eyebrow small">SCAN COMPLETE</span>
+          <h2>${quick.ids.length} 个词扫完了</h2>
+          <p>用时约 ${minutes} 分钟；结果已经写入 SRS 初始掌握度，会直接影响后续加权抽题。</p>
+          <div class="quick-stats">
+            <div><strong>${quick.counts.known}</strong><span>认识</span></div>
+            <div><strong>${quick.counts.fuzzy}</strong><span>模糊</span></div>
+            <div><strong>${quick.counts.unknown}</strong><span>不认识</span></div>
+          </div>
+          <div class="field-row"><button class="primary" data-action="start" data-mode="review">开始复习</button><button class="ghost" data-action="quick-exit">回首页</button></div>
+        </div>
+      </section>`;
+    }
+    const item = INDEX.byId.get(quick.ids[quick.index]);
+    if (!item) return '';
+    const progress = ((quick.index) / quick.ids.length) * 100;
+    return `<section class="quick-screen">
+      <div class="quick-top"><span class="eyebrow small">QUICK RECOGNITION</span><span class="muted">${quick.index + 1} / ${quick.ids.length}</span><button class="ghost-btn small" data-action="quick-exit">退出</button></div>
+      <div class="session-progress"><i style="width:${progress}%"></i></div>
+      <article class="quick-card enter">
+        <span class="quick-index">${String(quick.index + 1).padStart(4, '0')}</span>
+        <h2 class="quick-word">${esc(item.word)}</h2>
+        <p class="quick-phonetic">${esc(item.phonetic || '')}${item.pos ? ` · ${esc(item.pos)}` : ''}</p>
+        ${quick.showMeaning ? `<p class="quick-meaning">${esc(item.meaning)}</p><button class="ghost-btn small" data-action="quick-reveal">收起释义</button>` : `<button class="ghost-btn small" data-action="quick-reveal">看义（空格）</button>`}
+      </article>
+      <div class="quick-actions">
+        <button class="quick-btn known" data-action="quick-rate" data-value="known"><strong>认识</strong><small>1</small></button>
+        <button class="quick-btn fuzzy" data-action="quick-rate" data-value="fuzzy"><strong>模糊</strong><small>2</small></button>
+        <button class="quick-btn unknown" data-action="quick-rate" data-value="unknown"><strong>不认识</strong><small>3</small></button>
+      </div>
+      <p class="quick-note">一张卡一个词，凭第一反应按 1/2/3；不认识会立刻进复习，模糊明天进队列。结果只存本机。</p>
+    </section>`;
   }
 
   function startSession(mode = 'mix', packId = null, options = {}) {
@@ -1779,7 +1937,9 @@
     if (screen === 'home') html = renderHome();
     else if (screen === 'session') html = renderSession();
     else if (screen === 'sweep') html = renderSweep();
+    else if (screen === 'quick') html = renderQuick();
     else if (screen === 'contrast') html = renderContrast();
+    else if (screen === 'playlists') html = renderPlaylists();
     else if (screen === 'dashboard') html = renderDashboard();
     else if (screen === 'library') html = renderLibrary();
     else if (screen === 'settings') html = renderSettings();
@@ -1971,7 +2131,19 @@
     const action = element.dataset.action;
     if (!action) return;
     if (action === 'nav') {
-      navTo(element.dataset.screen || 'home');
+      if (element.dataset.screen === 'quick') startQuick();
+      else navTo(element.dataset.screen || 'home');
+    } else if (action === 'playlist-open') {
+      const input = document.getElementById('playlist-url');
+      const platform = document.getElementById('playlist-platform');
+      openPlaylist(input ? input.value : '', platform ? platform.value : 'auto');
+    } else if (action === 'playlist-demo') {
+      const found = PLAYLISTS.find((playlist) => playlist.id === element.dataset.id);
+      playlistView = found || null; ui.playlistError = ''; render();
+    } else if (action === 'playlist-match') {
+      const input = document.getElementById('manual-lyrics');
+      ui.manualWords = matchTextToWords(input ? input.value : '');
+      render();
     } else if (action === 'start-contrast') {
       startContrastDrill(element.dataset.group);
     } else if (action === 'contrast-more') {
@@ -1981,6 +2153,14 @@
       startFamilyDrill(element.dataset.family);
     } else if (action === 'start-diagnosis') {
       startDiagnosis();
+    } else if (action === 'quick-start') {
+      startQuick();
+    } else if (action === 'quick-rate') {
+      quickRate(element.dataset.value);
+    } else if (action === 'quick-reveal') {
+      if (quick) { quick.showMeaning = !quick.showMeaning; render(); }
+    } else if (action === 'quick-exit') {
+      quickExit();
     } else if (action === 'sweep-start') {
       startSweep(element.dataset.mode || 'sample');
     } else if (action === 'sweep-rate') {
@@ -2142,6 +2322,12 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    if (screen === 'quick') {
+      if (event.key === 'Escape') { quickExit(); return; }
+      if (event.code === 'Space') { event.preventDefault(); if (quick) { quick.showMeaning = !quick.showMeaning; render(); } return; }
+      if (/^[1-3]$/.test(event.key) && quick && !quick.done) { quickRate(['known', 'fuzzy', 'unknown'][Number(event.key) - 1]); }
+      return;
+    }
     if (screen === 'sweep') {
       if (event.key === 'Escape') {
         screen = 'home';
