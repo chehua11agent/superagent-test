@@ -336,7 +336,10 @@
       audio.playbackRate = Math.max(0.5, Math.min(1.5, options.rate || state.settings.rate || 0.9));
       audio.onended = () => { setSpeaking(false); };
       audio.onerror = tryNext;
-      audio.play().catch(() => tryNext());
+      audio.play().catch((error) => {
+        if (error && error.name === 'NotAllowedError') { setSpeaking(false); return; }
+        tryNext();
+      });
     };
     tryNext();
   }
@@ -345,8 +348,7 @@
     if (!text) return;
     stopFallbackAudio();
     clearTimeout(speechStartedTimer);
-    const singleWord = !/\s/.test(String(text).trim());
-    if (state.settings.onlineTts !== false && singleWord) {
+    if (state.settings.onlineTts !== false) {
       fallbackSpeak(text, options, () => speakSystem(text, options));
       return;
     }
