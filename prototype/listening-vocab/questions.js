@@ -169,6 +169,28 @@
     };
   }
 
+  function makeSongQuestion(candidate, pool, rng) {
+    if (!candidate || !candidate.item || !candidate.song || !candidate.line) return null;
+    const word = candidate.item.word;
+    const escaped = String(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const line = String(candidate.line).replace(new RegExp(escaped, 'i'), '____');
+    const distractors = shuffle(pool.filter((item) => item.id !== candidate.item.id), rng).slice(0, 3);
+    const options = shuffle([
+      { text: word, correct: true, itemId: candidate.item.id },
+      ...distractors.map((item) => ({ text: item.word, correct: false, itemId: item.id }))
+    ], rng);
+    return {
+      type: 'song',
+      title: '歌词填空',
+      prompt: `歌词填空：${line}`,
+      item: candidate.item,
+      source: `${candidate.song.title} · ${candidate.song.artist}`,
+      songUrl: candidate.song.url,
+      options,
+      explanation: `${candidate.song.title} — ${candidate.song.artist}；${word} ${candidate.item.pos || ''} ${candidate.item.meaning}`
+    };
+  }
+
   function makeContrastQuestion(group, rng) {
     if (!group || !Array.isArray(group.words) || group.words.length < 2) return null;
     const coreWords = group.words.filter((word) => word.core && word.meaning);
@@ -313,6 +335,7 @@
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,
+    makeSongQuestion,
     makeSeeQuestion,
     buildQuestion
   };
