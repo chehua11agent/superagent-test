@@ -24,7 +24,12 @@
      "meaning": "协助；援助",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "assistance",
+    "sentence": "She offered ____ to the new students.",
+    "zh": "她向新生提供了帮助。"
+   }
   },
   {
    "id": "economy",
@@ -56,7 +61,12 @@
      "meaning": "经济学者；经济家",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "economical",
+    "sentence": "This car is more ____ on fuel.",
+    "zh": "这辆车更省油。"
+   }
   },
   {
    "id": "compete",
@@ -88,7 +98,12 @@
      "meaning": "竞争者",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "competition",
+    "sentence": "The ____ for the job was fierce.",
+    "zh": "这份工作的竞争很激烈。"
+   }
   },
   {
    "id": "employ",
@@ -120,7 +135,12 @@
      "meaning": "雇用；职业；工作",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "employment",
+    "sentence": "The program helps young people find ____.",
+    "zh": "这个项目帮助年轻人就业。"
+   }
   },
   {
    "id": "vary",
@@ -152,7 +172,12 @@
      "meaning": "易变的事物；变数；可变物",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "variety",
+    "sentence": "The shop sells a wide ____ of teas.",
+    "zh": "这家店卖很多种茶。"
+   }
   },
   {
    "id": "consider",
@@ -184,7 +209,12 @@
      "meaning": "体贴的；体谅的；考虑周到的",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "considerate",
+    "sentence": "It was very ____ of you to call.",
+    "zh": "你打电话来真是体贴。"
+   }
   },
   {
    "id": "respect",
@@ -216,7 +246,12 @@
      "meaning": "分别的；各自的",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "respect",
+    "sentence": "Students should show ____ to their teachers.",
+    "zh": "学生应该尊重老师。"
+   }
   },
   {
    "id": "sense",
@@ -248,7 +283,12 @@
      "meaning": "敏感；灵敏度",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "sensitive",
+    "sentence": "She is very ____ to criticism.",
+    "zh": "她对批评很敏感。"
+   }
   },
   {
    "id": "able",
@@ -280,7 +320,12 @@
      "meaning": "使失去能力；使残废；(律)使无资格",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "ability",
+    "sentence": "He has the ____ to solve difficult problems.",
+    "zh": "他有解决难题的能力。"
+   }
   },
   {
    "id": "create",
@@ -318,7 +363,12 @@
      "meaning": "上帝；创造者；创作者",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "creative",
+    "sentence": "She is a ____ designer.",
+    "zh": "她是一位有创造力的设计师。"
+   }
   },
   {
    "id": "organize",
@@ -344,7 +394,12 @@
      "meaning": "组织的",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "organization",
+    "sentence": "He works for a large ____.",
+    "zh": "他在一家大型组织工作。"
+   }
   },
   {
    "id": "communicate",
@@ -370,7 +425,12 @@
      "meaning": "健谈的；爱说话的；交际的",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "communication",
+    "sentence": "Good ____ is important in a team.",
+    "zh": "良好的沟通在团队中很重要。"
+   }
   },
   {
    "id": "invent",
@@ -402,7 +462,12 @@
      "meaning": "善于创造的；发明的",
      "core": false
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "invention",
+    "sentence": "The telephone was a great ____.",
+    "zh": "电话是一项伟大的发明。"
+   }
   },
   {
    "id": "nation",
@@ -434,7 +499,12 @@
      "meaning": "国籍；国家；民族性",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "nationality",
+    "sentence": "Please write your name and ____.",
+    "zh": "请写下你的姓名和国籍。"
+   }
   },
   {
    "id": "direct",
@@ -466,7 +536,12 @@
      "meaning": "径直地；直接地；直率地",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "directly",
+    "sentence": "She spoke ____ to the manager.",
+    "zh": "她直接和经理谈了。"
+   }
   },
   {
    "id": "wide",
@@ -498,7 +573,12 @@
      "meaning": "弄宽；加宽；扩大",
      "core": true
     }
-   ]
+   ],
+   "formExample": {
+    "answer": "width",
+    "sentence": "Measure the ____ of the table.",
+    "zh": "量一下桌子的宽度。"
+   }
   }
  ]
 }
