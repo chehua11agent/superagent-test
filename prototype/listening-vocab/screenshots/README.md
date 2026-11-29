@@ -48,7 +48,8 @@
 | `after-culture-detail-1440.png` | 详情：流行文化联想（gear ↔ Metal Gear） |
 | `after-session-back-1440.png` | 训练头部「↩ 上一题」撤销上一次作答 |
 | `after-quick-1440.png` | 速认模式：一张卡一个词，1/2/3 三键 |
-| `after-playlists-1440.png` | 听歌学词：用户网易云「真好」歌单 + 命中四级词 |
+| `after-playlists-1440.png` | 听歌学词：用户网易云「真好」+ QQ 歌单 |
+| `after-song-context-1440.png` | 对应词详情：歌曲封面 + 命中的单行歌词 + 词义 |
 | `after-library-1440.png` | 2607 词库 |
 | `after-settings-sync-1440.png` | 设置页：导出/导入进度文件、生成/导入同步码 |
 | `after-home-390.png` | After 移动端首页 |

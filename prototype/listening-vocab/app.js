@@ -190,6 +190,7 @@
   let matchBoard = null;
   let detailId = null;
   let playlistView = null;
+  let detailSong = null;
   let detailOrigin = 'library';
   let voices = [];
   let rng = Q.mulberry32(Date.now() % 0xffffff);
@@ -373,12 +374,24 @@
     ].join(' ');
   }
 
+  function hoverify(text) {
+    const raw = String(text == null ? '' : text);
+    let out = '';
+    let last = 0;
+    for (const match of raw.matchAll(/[A-Za-z][A-Za-z'-]{1,}/g)) {
+      out += esc(raw.slice(last, match.index));
+      out += `<span class="dict-term" data-word="${esc(match[0].toLowerCase())}">${esc(match[0])}</span>`;
+      last = match.index + match[0].length;
+    }
+    return out + esc(raw.slice(last));
+  }
+
   function focusBlock(item, compact = false) {
     const { note, pairs } = focusFor(item);
     if (!note && !pairs.length) return '';
     return `<div class="focus-box ${compact ? 'focus-compact' : ''}">
-      ${note ? `<div class="focus-item"><span>重点讲解</span><h4>${esc(note.title)}</h4><p>${esc(note.note)}</p>${note.example && !compact ? `<p class="example-en">${esc(note.example.en)}</p><p class="example-zh">${esc(note.example.zh)}</p>` : ''}</div>` : ''}
-      ${pairs.map((pair) => `<div class="focus-item"><span>易混辨析</span><h4>${esc(pair.title)}</h4><p>${esc(pair.difference)}</p><p class="focus-memory"><span class="trick-label">邪门记忆</span>${esc(pair.memory)}</p>${!compact && pair.examples && pair.examples[0] ? `<p class="example-en">${esc(pair.examples[0].en)}</p><p class="example-zh">${esc(pair.examples[0].zh)}</p>` : ''}</div>`).join('')}
+      ${note ? `<div class="focus-item"><span>重点讲解</span><h4>${esc(note.title)}</h4><p>${hoverify(note.note)}</p>${note.example && !compact ? `<p class="example-en">${hoverify(note.example.en)}</p><p class="example-zh">${esc(note.example.zh)}</p>` : ''}</div>` : ''}
+      ${pairs.map((pair) => `<div class="focus-item"><span>易混辨析</span><h4>${esc(pair.title)}</h4><p>${hoverify(pair.difference)}</p><p class="focus-memory"><span class="trick-label">邪门记忆</span>${hoverify(pair.memory)}</p>${!compact && pair.examples && pair.examples[0] ? `<p class="example-en">${hoverify(pair.examples[0].en)}</p><p class="example-zh">${esc(pair.examples[0].zh)}</p>` : ''}</div>`).join('')}
     </div>`;
   }
 
@@ -474,10 +487,10 @@
       </div>
       <div class="playlist-songs">
         ${visible.map((song) => `<div class="playlist-song">
-          <div class="playlist-song-title"><strong>${esc(song.title)}</strong><span>${esc(song.artist)}</span></div>
+          <div class="playlist-song-title"><strong>${hoverify(song.title)}</strong><span>${hoverify(song.artist)}</span></div>
           <div class="playlist-word-chips">${(song.words || []).map((id) => {
             const item = INDEX.byId.get(id);
-            return item ? `<button class="word-chip" data-action="open-detail" data-id="${esc(item.id)}">${esc(item.word)}<small>${esc(item.pos || '')}</small></button>` : '';
+            return item ? `<button class="word-chip" data-action="open-detail" data-id="${esc(item.id)}" data-playlist="${esc(playlist.id)}" data-song="${esc(song.id || song.mid || song.title)}">${esc(item.word)}<small>${esc(item.pos || '')}</small></button>` : '';
           }).join('') || '<span class="muted">这首歌没有命中四级词</span>'}</div>
           <a class="playlist-song-link" href="${esc(song.url)}" target="_blank" rel="noopener">听这首歌 →</a>
         </div>`).join('')}
@@ -597,7 +610,7 @@
     const hooks = compact ? culture.hooks.slice(0, 1) : culture.hooks;
     return `<div class="culture-box ${compact ? 'culture-compact' : ''}">
       <div class="culture-head"><span>流行文化联想</span>${(culture.tags || []).map((tag) => `<em>${esc(tag)}</em>`).join('')}</div>
-      ${hooks.map((hook) => `<div class="culture-hook"><strong>${esc(hook.title)}</strong><p>${esc(hook.text)}</p></div>`).join('')}
+      ${hooks.map((hook) => `<div class="culture-hook"><strong>${hoverify(hook.title)}</strong><p>${hoverify(hook.text)}</p></div>`).join('')}
       ${(culture.music || []).length && !compact ? `<div class="music-links">${culture.music.map((track) => `<span>${esc(track.title)}</span><a href="https://y.qq.com/n/ryqq/search?w=${encodeURIComponent(track.query)}" target="_blank" rel="noopener">QQ音乐</a><a href="https://music.163.com/#/search/m/?s=${encodeURIComponent(track.query)}&type=1" target="_blank" rel="noopener">网易云</a>`).join('')}</div>` : ''}
       ${compact ? '' : '<p class="culture-note">这是帮助记忆的联想，不是词源或考试定义；音乐只给官方搜索入口，不嵌入歌词/音频。</p>'}
     </div>`;
@@ -634,10 +647,10 @@
       ? `<div class="dna-line"><span>词根</span><strong>${esc(item.root.form || '')}</strong><p>${esc(item.root.note || item.root.meaning || '')}</p></div>`
       : '';
     const collocations = item.collocations && item.collocations.length
-      ? `<div class="dna-line"><span>搭配</span><div class="chips">${item.collocations.map((c) => `<em>${esc(c)}</em>`).join('')}</div></div>`
+      ? `<div class="dna-line"><span>搭配</span><div class="chips">${item.collocations.map((c) => `<em>${hoverify(c)}</em>`).join('')}</div></div>`
       : '';
     const example = item.examples && item.examples[0]
-      ? `<div class="dna-line"><span>例句</span><p class="example-en">${esc(item.examples[0].en)}</p><p class="example-zh">${esc(item.examples[0].zh)}</p></div>`
+      ? `<div class="dna-line"><span>例句</span><p class="example-en">${hoverify(item.examples[0].en)}</p><p class="example-zh">${esc(item.examples[0].zh)}</p></div>`
       : '';
     const senses = (item.meaning || '').split(/[；;]/).map((sense) => sense.trim()).filter(Boolean);
     const sensesLine = senses.length > 1
@@ -1814,6 +1827,23 @@
       ${visible.length < list.length ? `<button class="ghost load-more" data-action="library-more">再显示 ${Math.min(120, list.length - visible.length)} 个</button>` : ''}`;
   }
 
+  function songContextBlock(item) {
+    if (!detailSong || !detailSong.song) return '';
+    const { playlist, song } = detailSong;
+    const snippet = song.snippets && song.snippets[item.id];
+    return `<div class="song-context">
+      ${song.cover ? `<img class="song-cover" src="${esc(song.cover)}" alt="${esc(song.title)} 封面" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : '<div class="song-cover song-cover-empty">♪</div>'}
+      <div class="song-context-body">
+        <span class="eyebrow small">来自歌单 · ${esc(playlist.title)}</span>
+        <h4>${hoverify(song.title)}</h4>
+        <p class="muted">${hoverify(song.artist)}</p>
+        ${snippet ? `<blockquote>${hoverify(snippet)}</blockquote><p class="song-word"><span class="pos-badge">${esc(item.pos || '')}</span> ${esc(item.meaning)}</p>` : '<p class="muted">这首歌暂无单行歌词片段；先看词义和官方播放。</p>'}
+        <a class="song-link" href="${esc(song.url)}" target="_blank" rel="noopener">去官方播放 →</a>
+        <p class="panel-note">只显示命中词所在的一行歌词，不嵌全文/音频。</p>
+      </div>
+    </div>`;
+  }
+
   function renderDetail(item) {
     const ws = SRS.wordState(state, item.id);
     return `
@@ -1835,6 +1865,7 @@
           <button class="ghost" data-action="mark-unknown" data-id="${esc(item.id)}">标记不认识</button>
         </div>
         ${mistakeCount(item) >= 2 ? `<div class="review-warning">这个词你已经错了 ${mistakeCount(item)} 次，重点看下面。</div>` : ''}
+        ${songContextBlock(item)}
         ${visualTile(item)}
         ${cultureBlock(item)}
         ${contrastBlock(item)}
@@ -2032,6 +2063,7 @@
   }
 
   function render() {
+    hideDictTip();
     const app = document.getElementById('app');
     if (!app) return;
     let html = '';
@@ -2084,6 +2116,7 @@
   function navTo(next) {
     screen = next;
     detailId = null;
+    detailSong = null;
     detailOrigin = 'library';
     render();
   }
@@ -2229,9 +2262,42 @@
     speak(item.examples[0].en);
   }
 
+  function dictLookup(raw) {
+    const word = String(raw || '').toLowerCase().replace(/[^a-z'-]/g, '');
+    if (!word) return null;
+    return INDEX.byId.get(word) || INDEX.byId.get(word.replace(/s$/, '')) || INDEX.byId.get(word.replace(/ed$/, '')) || INDEX.byId.get(word.replace(/ing$/, '')) || null;
+  }
+
+  function showDictTip(term) {
+    const tip = document.getElementById('dict-tip');
+    if (!tip) return;
+    const word = term.dataset.word || term.textContent;
+    const item = dictLookup(word);
+    tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(item ? item.word : word)}</strong><span>${esc(item ? (item.phonetic || '') : '词库未收录')}</span><button class="dict-play" data-dict-play="${esc(word)}" aria-label="播放读音">▶</button></div>${item ? `<p><span class="pos-badge">${esc(item.pos || '')}</span> ${esc(item.meaning)}</p><small>点击发音 · 再点关闭</small>` : '<p>这个词不在 2607 核心词里，仍可听发音。</p>'}`;
+    tip.hidden = false;
+    const rect = term.getBoundingClientRect();
+    const width = Math.min(300, window.innerWidth - 24);
+    tip.style.width = `${width}px`;
+    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+    let top = rect.bottom + 8;
+    if (top + 120 > window.innerHeight) top = Math.max(12, rect.top - 120);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+    tip.dataset.word = word;
+  }
+
+  function hideDictTip() {
+    const tip = document.getElementById('dict-tip');
+    if (tip) tip.hidden = true;
+  }
+
   function handleAction(element) {
     const action = element.dataset.action;
     if (!action) return;
+    if (action === 'dict-play') {
+      speak(element.dataset.dictPlay || '');
+      return;
+    }
     if (action === 'nav') {
       if (element.dataset.screen === 'quick') startQuick();
       else navTo(element.dataset.screen || 'home');
@@ -2328,6 +2394,12 @@
       finishEarly();
     } else if (action === 'open-detail') {
       if (screen !== 'library') detailOrigin = screen;
+      detailSong = null;
+      if (element.dataset.playlist && element.dataset.song) {
+        const playlist = PLAYLISTS.find((entry) => entry.id === element.dataset.playlist);
+        const song = playlist && playlist.songs.find((entry) => String(entry.id || entry.mid || entry.title) === element.dataset.song);
+        if (playlist && song) detailSong = { playlist, song };
+      }
       screen = 'library';
       detailId = element.dataset.id;
       render();
@@ -2336,6 +2408,7 @@
       render();
     } else if (action === 'close-detail') {
       detailId = null;
+      detailSong = null;
       if (detailOrigin !== 'library') {
         const next = detailOrigin;
         detailOrigin = 'library';
@@ -2435,6 +2508,28 @@
       target.value = '';
     }
   });
+
+  document.addEventListener('pointerover', (event) => {
+    const term = event.target.closest && event.target.closest('.dict-term');
+    if (term) showDictTip(term);
+  });
+  document.addEventListener('pointerout', (event) => {
+    const term = event.target.closest && event.target.closest('.dict-term');
+    if (!term) return;
+    const next = event.relatedTarget;
+    if (next && next.closest && (next.closest('#dict-tip') || next.closest('.dict-term'))) return;
+    hideDictTip();
+  });
+  document.addEventListener('click', (event) => {
+    const term = event.target.closest && event.target.closest('.dict-term');
+    if (term) {
+      event.preventDefault();
+      event.stopPropagation();
+      showDictTip(term);
+      return;
+    }
+    if (!event.target.closest || !event.target.closest('#dict-tip')) hideDictTip();
+  }, true);
 
   document.addEventListener('keydown', (event) => {
     if (screen === 'quick') {

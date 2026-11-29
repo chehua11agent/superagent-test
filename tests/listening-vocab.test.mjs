@@ -300,7 +300,7 @@ test('连连看：6 组，左右配对唯一，三种模式', () => {
 });
 
 test('歌单索引：QQ/网易云各 10 首，命中词都在核心词内', () => {
-  assert.equal(wordsDoc.playlists.length, 3);
+  assert.equal(wordsDoc.playlists.length, 2);
   const ids = new Set(wordsDoc.words.map((word) => word.id));
   for (const playlist of wordsDoc.playlists) {
     assert.ok(playlist.songs.length >= 10, playlist.id);

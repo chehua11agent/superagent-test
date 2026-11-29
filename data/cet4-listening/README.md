@@ -18,7 +18,7 @@
 | `families.json` | 16 组词族 / 词形（62 个词，含核心词与少量基础/派生词） |
 | `contrast.json` | 632 组近义辨析（ECDICT resemble 过滤，含中文用法区别） |
 | `culture.json` | 33 个词的流行文化联想（游戏/音乐/影视/科技；编辑内容，不是词源） |
-| `playlists.json` | 3 个公开歌单索引（用户网易云「真好」+ QQ/网易云示例各 10 首，只存命中的四级词，不存歌词） |
+| `playlists.json` | 2 个公开歌单索引（用户网易云「真好」99 首 + QQ 1225 首，只存命中的四级词，不存歌词） |
 | `handout-map.json` | 讲义 OCR 的词头 → 书页页码索引（1987/2607，76.2%）；不含原书释义 |
 | `source/ecdict-core.json` | 从 ECDICT 抽取的 2607 词基础字段（MIT） |
 | `source/wordroots.json` | ECDICT `wordroot` 子集 |
