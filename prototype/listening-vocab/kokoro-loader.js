@@ -14,7 +14,10 @@
     if (ready && tts) return tts;
     if (loading) return loading;
     loading = (async () => {
-      const mod = await import(new URL('kokoro/kokoro.web.js', window.location.href).href);
+      const localWeb = new URL('kokoro/kokoro.web.js', window.location.href).href;
+      const cdnWeb = 'https://cdn.jsdelivr.net/gh/chehua11agent/superagent-test@b0ead24e83c4ea7aa58a56c2fd63036027133453/prototype/listening-vocab/kokoro/kokoro.web.js';
+      let mod;
+      try { mod = await import(localWeb); } catch (error) { mod = await import(cdnWeb); }
       const { KokoroTTS, env } = mod;
       env.wasmPaths = new URL(BASE + 'ort/', window.location.href).href;
       env.allowLocalModels = false;
