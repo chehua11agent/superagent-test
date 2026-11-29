@@ -316,6 +316,13 @@ test('相近词配对：5 组，左右一一对应', () => {
   assert.deepEqual(new Set(board.definitions.map((pair) => pair.id)), new Set(board.pairs.map((pair) => pair.id)));
 });
 
+test('词形变化：2168 个词有 ECDICT 变形，16 组有变形例句', () => {
+  assert.equal(wordsDoc.words.filter((word) => Array.isArray(word.forms) && word.forms.length).length, 2168);
+  assert.equal(wordsDoc.families.filter((family) => family.formExample).length, 16);
+  const sample = wordsDoc.words.find((word) => word.id === 'assignment');
+  assert.equal(sample.forms[0].w, 'assignments');
+});
+
 test('词形填空：16 组例句，正确答案在选项里', () => {
   const families = wordsDoc.families.filter((family) => family.formExample);
   assert.equal(families.length, 16);
