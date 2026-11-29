@@ -204,6 +204,7 @@
     contrastQuery: '',
     contrastLimit: 24,
     playlistError: '',
+    playlistLimit: 30,
     manualWords: null
   };
 
@@ -449,6 +450,7 @@
     if (found) {
       playlistView = found;
       ui.playlistError = '';
+      ui.playlistLimit = 30;
     } else {
       playlistView = null;
       ui.playlistError = '这个歌单还没缓存。静态页不能跨域抓 QQ/网易云页面；先用导入脚本生成索引，或直接粘贴歌名/歌词做即时匹配。';
@@ -463,13 +465,14 @@
   }
 
   function renderPlaylistSongs(playlist) {
+    const visible = playlist.songs.slice(0, ui.playlistLimit);
     return `<article class="playlist-card">
       <div class="playlist-head">
         <div><span class="eyebrow small">${playlist.platform === 'qq' ? 'QQ MUSIC' : 'NETEASE'}</span><h2>${esc(playlist.title)}</h2><p>${esc(playlist.owner || '')} · ${playlist.songs.length} 首</p></div>
         <a class="ghost-btn small" href="${esc(playlist.url)}" target="_blank" rel="noopener">打开官方歌单</a>
       </div>
       <div class="playlist-songs">
-        ${playlist.songs.map((song) => `<div class="playlist-song">
+        ${visible.map((song) => `<div class="playlist-song">
           <div class="playlist-song-title"><strong>${esc(song.title)}</strong><span>${esc(song.artist)}</span></div>
           <div class="playlist-word-chips">${(song.words || []).map((id) => {
             const item = INDEX.byId.get(id);
@@ -478,6 +481,7 @@
           <a class="playlist-song-link" href="${esc(song.url)}" target="_blank" rel="noopener">听这首歌 →</a>
         </div>`).join('')}
       </div>
+      ${playlist.songs.length > visible.length ? `<button class="ghost playlist-more" data-action="playlist-more">再显示 ${Math.min(30, playlist.songs.length - visible.length)} 首（已显示 ${visible.length} / ${playlist.songs.length}）</button>` : `<p class="panel-note">已显示全部 ${playlist.songs.length} 首。</p>`}
       <p class="panel-note">只显示命中的四级词和官方跳转，不存歌词全文；匹配基于歌名/歌手和歌词索引。</p>
     </article>`;
   }
@@ -2139,7 +2143,10 @@
       openPlaylist(input ? input.value : '', platform ? platform.value : 'auto');
     } else if (action === 'playlist-demo') {
       const found = PLAYLISTS.find((playlist) => playlist.id === element.dataset.id);
-      playlistView = found || null; ui.playlistError = ''; render();
+      playlistView = found || null; ui.playlistError = ''; ui.playlistLimit = 30; render();
+    } else if (action === 'playlist-more') {
+      ui.playlistLimit += 30;
+      render();
     } else if (action === 'playlist-match') {
       const input = document.getElementById('manual-lyrics');
       ui.manualWords = matchTextToWords(input ? input.value : '');

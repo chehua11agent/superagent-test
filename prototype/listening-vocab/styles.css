@@ -1071,3 +1071,5 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important
 
 .playlist-platform { max-width: 110px; flex: 0 0 auto; }
 @media (max-width: 660px) { .playlist-platform { max-width: none; } }
+
+.playlist-more { margin-top: 10px; width: 100%; }
