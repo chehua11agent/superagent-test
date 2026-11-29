@@ -1263,6 +1263,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
         volume: 1,
         sfx: true,
         motion: true,
+        onlineTts: true,
         newPerDay: 20
       }
     };
@@ -2193,10 +2194,60 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
     if (screen === 'settings') render();
   }
 
+  let fallbackAudio = null;
+  let speechStartedTimer = null;
+
+  function stopFallbackAudio() {
+    if (fallbackAudio) {
+      try { fallbackAudio.pause(); fallbackAudio.currentTime = 0; } catch (error) { /* ignore */ }
+      fallbackAudio = null;
+    }
+  }
+
+  function fallbackSpeak(text, options = {}, onFail = null) {
+    stopFallbackAudio();
+    setSpeaking(true);
+    const value = String(text || '').trim();
+    if (!value) { setSpeaking(false); return; }
+    const urls = [
+      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(value)}&type=2`,
+      `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(value)}&spd=3&source=web`
+    ];
+    let index = 0;
+    const tryNext = () => {
+      if (index >= urls.length) {
+        setSpeaking(false);
+        if (onFail) onFail();
+        else toast('在线发音加载失败，请检查网络或换 Chrome / Edge。');
+        return;
+      }
+      const audio = new Audio(urls[index++]);
+      fallbackAudio = audio;
+      audio.playbackRate = Math.max(0.5, Math.min(1.5, options.rate || state.settings.rate || 0.9));
+      audio.onended = () => { setSpeaking(false); };
+      audio.onerror = tryNext;
+      audio.play().catch(() => tryNext());
+    };
+    tryNext();
+  }
+
   function speak(text, options = {}) {
     if (!text) return;
-    if (!('speechSynthesis' in window)) {
-      toast('当前浏览器不支持系统语音，请换 Chrome / Edge / Safari。');
+    stopFallbackAudio();
+    clearTimeout(speechStartedTimer);
+    const singleWord = !/\s/.test(String(text).trim());
+    if (state.settings.onlineTts !== false && singleWord) {
+      fallbackSpeak(text, options, () => speakSystem(text, options));
+      return;
+    }
+    speakSystem(text, options);
+  }
+
+  function speakSystem(text, options = {}) {
+    if (!text) return;
+    clearTimeout(speechStartedTimer);
+    if (!('speechSynthesis' in window) || !voices.length) {
+      fallbackSpeak(text, options);
       return;
     }
     try {
@@ -2208,13 +2259,23 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       utterance.rate = options.rate || state.settings.rate || 0.9;
       utterance.pitch = options.pitch || 1;
       utterance.volume = typeof state.settings.volume === 'number' ? state.settings.volume : 1;
-      utterance.onstart = () => setSpeaking(true);
-      utterance.onend = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
+      let started = false;
+      utterance.onstart = () => { started = true; setSpeaking(true); };
+      utterance.onend = () => { setSpeaking(false); };
+      utterance.onerror = () => {
+        setSpeaking(false);
+        if (!started) fallbackSpeak(text, options);
+      };
       window.speechSynthesis.speak(utterance);
+      speechStartedTimer = setTimeout(() => {
+        if (!started) {
+          try { window.speechSynthesis.cancel(); } catch (error) { /* ignore */ }
+          fallbackSpeak(text, options);
+        }
+      }, 900);
     } catch (error) {
       setSpeaking(false);
-      console.warn('TTS 播放失败', error);
+      fallbackSpeak(text, options);
     }
   }
 
@@ -4116,6 +4177,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           <label class="field"><span>每日新词目标 <b id="new-value">${state.settings.newPerDay}</b></span><input type="range" min="5" max="40" step="5" value="${state.settings.newPerDay}" data-setting="newPerDay" /></label>
           <div class="toggle-row"><span>音效</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" data-action="toggle" data-setting="sfx" aria-pressed="${state.settings.sfx}"><i></i></button></div>
           <div class="toggle-row"><span>动效</span><button class="toggle ${state.settings.motion ? 'on' : ''}" data-action="toggle" data-setting="motion" aria-pressed="${state.settings.motion}"><i></i></button></div>
+          <div class="toggle-row"><span>优先在线发音 <small class="muted">系统语音没声音时用</small></span><button class="toggle ${state.settings.onlineTts !== false ? 'on' : ''}" data-action="toggle" data-setting="onlineTts" aria-pressed="${state.settings.onlineTts !== false}"><i></i></button></div>
           <div class="toggle-row"><span>减少动效（系统偏好）</span><span class="muted">${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '已检测到' : '未开启'}</span></div>
         </div>
         <div class="panel">
