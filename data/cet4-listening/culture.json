@@ -15,6 +15,12 @@
     "title": "Check your gear",
     "text": "乐队演出前 check your gear，就是检查器材。"
    }
+  ],
+  "music": [
+   {
+    "title": "Metal Gear Solid OST",
+    "query": "Metal Gear Solid soundtrack"
+   }
   ]
  },
  "plug": {
@@ -51,6 +57,12 @@
     "title": "Rage Against the Machine",
     "text": "这支乐队名字直译“对机器愤怒”，rage 是暴怒。"
    }
+  ],
+  "music": [
+   {
+    "title": "Rage Against the Machine",
+    "query": "Rage Against the Machine"
+   }
   ]
  },
  "hip": {
@@ -63,6 +75,12 @@
     "type": "music",
     "title": "Hip-hop",
     "text": "hip-hop 是嘻哈文化；hip 本身也有“时髦、懂行”的意思。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Hip-hop classics",
+    "query": "hip hop"
    }
   ]
  },
@@ -118,6 +136,12 @@
     "title": "Alternative rock",
     "text": "另类摇滚；alternative 就是“替代的/非主流的”，alt 是缩写。"
    }
+  ],
+  "music": [
+   {
+    "title": "Alternative rock",
+    "query": "alternative rock"
+   }
   ]
  },
  "underground": {
@@ -130,6 +154,12 @@
     "type": "music",
     "title": "Underground scene",
     "text": "地下音乐场景；underground 也可以指地铁/地下组织。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Underground music",
+    "query": "underground music"
    }
   ]
  },
@@ -316,6 +346,12 @@
     "title": "Jazz up",
     "text": "jazz 是爵士乐；jazz up 是“让……更有活力/更花哨”。"
    }
+  ],
+  "music": [
+   {
+    "title": "Jazz standards",
+    "query": "jazz"
+   }
   ]
  },
  "classical": {
@@ -327,6 +363,12 @@
     "type": "music",
     "title": "Classical music",
     "text": "古典音乐；classical 也有“经典的/传统的”意思。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Classical music",
+    "query": "classical music"
    }
   ]
  },
@@ -341,6 +383,12 @@
     "title": "Soap opera",
     "text": "肥皂剧；opera 本义歌剧，soap opera 是电视连续剧。"
    }
+  ],
+  "music": [
+   {
+    "title": "Opera highlights",
+    "query": "opera"
+   }
   ]
  },
  "orchestra": {
@@ -352,6 +400,12 @@
     "type": "music",
     "title": "Orchestra",
     "text": "管弦乐团；动词 orchestrate 是“精心编排”。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Orchestra",
+    "query": "orchestra"
    }
   ]
  },
@@ -366,6 +420,12 @@
     "title": "Rhythm game",
     "text": "节奏游戏（如 Rhythm Heaven）；rhythm section 是乐队的节奏组。"
    }
+  ],
+  "music": [
+   {
+    "title": "Rhythm game music",
+    "query": "rhythm game music"
+   }
   ]
  },
  "sample": {
@@ -378,6 +438,12 @@
     "type": "music",
     "title": "Sampling",
     "text": "嘻哈/电子乐里的采样；data sample 是数据样本。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Sampling in hip-hop",
+    "query": "sampling hip hop"
    }
   ]
  },
@@ -427,6 +493,12 @@
     "type": "anime",
     "title": "Studio Ghibli",
     "text": "吉卜力工作室；recording studio 是录音棚。"
+   }
+  ],
+  "music": [
+   {
+    "title": "Studio Ghibli soundtrack",
+    "query": "Studio Ghibli soundtrack"
    }
   ]
  }
