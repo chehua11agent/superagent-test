@@ -41,6 +41,7 @@
       examPriority: entry.ep ?? 0.5,
       priorityLabel: entry.pl || 'mid',
       culture: entry.cul || null,
+      forms: entry.forms || [],
       visual: entry.tier === 'abstract' ? { kind: 'abstract', category: entry.c } : { kind: entry.tier === 'scene' ? 'scene' : 'object', category: entry.c },
       visualTier: entry.tier,
       root: null,
@@ -385,7 +386,10 @@
       return;
     }
     if (state.settings.onlineTts !== false) {
-      fallbackSpeak(text, options, () => speakSystem(text, options));
+      fallbackSpeak(text, options, () => {
+        if (state.settings.systemTtsFallback) speakSystem(text, options);
+        else toast('在线发音不可用；不想听机械音的话先检查网络。');
+      });
       return;
     }
     speakSystem(text, options);
@@ -555,6 +559,7 @@
     return `<div class="family-box ${compact ? 'family-compact' : ''}">
       <div class="family-head"><span>词族 / 词形</span><strong>${esc(family.title)}</strong></div>
       <p class="family-note">${esc(family.note || '')}</p>
+      ${family.formExample ? `<p class="family-form-example">例：${hoverify(family.formExample.sentence)} <mark>${esc(family.formExample.answer)}</mark></p>` : ''}
       <div class="family-members">
         ${family.members.map((member) => {
           const core = INDEX.byId.get(member.word);
@@ -752,6 +757,12 @@
 
   function cultureFor(item) {
     return item.culture || (DATA.culture && DATA.culture[item.id]) || null;
+  }
+
+  function formsBlock(item, compact = false) {
+    const forms = Array.isArray(item.forms) ? item.forms : [];
+    if (!forms.length) return '';
+    return `<div class="forms-box ${compact ? 'forms-compact' : ''}"><span class="forms-label">词形变化</span><div class="forms-chips">${forms.map((form) => `<button class="word-chip" data-action="dict-play" data-dict-play="${esc(form.w)}"><small>${esc(form.label)}</small>${esc(form.w)}</button>`).join('')}</div></div>`;
   }
 
   function cultureBlock(item, compact = false) {
@@ -2215,7 +2226,7 @@
           <div><strong>${DATA.meta.focus ? DATA.meta.focus.notes : 0}</strong><span>邪门记忆卡</span></div>
           <div><strong>${DATA.meta.coverage.visualizable}</strong><span>直接可配图</span></div>
         </div>
-        <p class="panel-note">72 只是人工精讲种子；632 组辨析、16 组词族、1987 个讲义页码、记忆卡和频率权重都算学习材料。高频词 ${HIGH_COUNT} 个；例句/语境基础词 ${DATA.meta.commonCount || 0} 个（悬停可查）。</p>
+        <p class="panel-note">72 只是人工精讲种子；632 组辨析、16 组词族、1987 个讲义页码、记忆卡和频率权重都算学习材料。高频词 ${HIGH_COUNT} 个；例句/语境基础词 ${DATA.meta.commonCount || 0} 个（悬停可查）；${DATA.meta.inflectedCount || 0} 个词有词形变化。</p>
       </section>
 
       <section class="panel diagnosis-panel">
@@ -2382,6 +2393,7 @@
         </div>
         <h2 class="drawer-word">${esc(item.word)}<span>${esc(item.phonetic || '')}</span></h2>
         <p class="drawer-meaning">${item.pos ? `<span class="pos-badge">${esc(item.pos)}</span> ` : ''}${esc(item.meaning)}</p>
+        ${formsBlock(item)}
         <div class="drawer-actions">
           <button class="primary" data-action="play-word" data-id="${esc(item.id)}">听发音</button>
           ${exampleAudioButton(item)}
@@ -2551,7 +2563,8 @@
           <label class="field"><span>每日新词目标 <b id="new-value">${state.settings.newPerDay}</b></span><input type="range" min="5" max="40" step="5" value="${state.settings.newPerDay}" data-setting="newPerDay" /></label>
           <div class="toggle-row"><span>音效</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" data-action="toggle" data-setting="sfx" aria-pressed="${state.settings.sfx}"><i></i></button></div>
           <div class="toggle-row"><span>动效</span><button class="toggle ${state.settings.motion ? 'on' : ''}" data-action="toggle" data-setting="motion" aria-pressed="${state.settings.motion}"><i></i></button></div>
-          <div class="toggle-row"><span>优先在线发音 <small class="muted">系统语音没声音时用</small></span><button class="toggle ${state.settings.onlineTts !== false ? 'on' : ''}" data-action="toggle" data-setting="onlineTts" aria-pressed="${state.settings.onlineTts !== false}"><i></i></button></div>
+          <div class="toggle-row"><span>优先在线发音 <small class="muted">不用浏览器机械音</small></span><button class="toggle ${state.settings.onlineTts !== false ? 'on' : ''}" data-action="toggle" data-setting="onlineTts" aria-pressed="${state.settings.onlineTts !== false}"><i></i></button></div>
+          <div class="toggle-row"><span>系统语音兜底 <small class="muted">机械音，默认关</small></span><button class="toggle ${state.settings.systemTtsFallback ? 'on' : ''}" data-action="toggle" data-setting="systemTtsFallback" aria-pressed="${state.settings.systemTtsFallback}"><i></i></button></div>
           <div class="toggle-row"><span>减少动效（系统偏好）</span><span class="muted">${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '已检测到' : '未开启'}</span></div>
         </div>
         <div class="panel">
