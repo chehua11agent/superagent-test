@@ -121,6 +121,7 @@ http://127.0.0.1:8080/prototype/listening-vocab/?demo=1
 
 - `data/cet4-listening/culture.json` 收录 33 个词的游戏/音乐/影视/科技联想，如 gear ↔ Metal Gear、alternative ↔ alternative rock、underground ↔ 地下音乐、harness ↔ DSH Harness。
 - 词库可筛「文化联想」；详情/反馈显示「流行文化联想」块；搜索可搜到联想标题和文本。
+- 12 个文化词带 QQ 音乐/网易云官方搜索入口，只跳转，不嵌入歌词/音频，不读用户账号。
 - 这些是记忆钩子，不是词源或考试定义；不把歌词/台词长段搬进来。
 
 ## 数据记录与同步
