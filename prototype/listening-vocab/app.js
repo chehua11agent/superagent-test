@@ -8,6 +8,7 @@
   const SRS = window.ListeningSRS;
   const Q = window.ListeningQuestions;
   const STORE_KEY = 'cet4-listening-v1';
+  const BACKUP_KEY = 'cet4-listening-v1-backup';
   const AUTOMATION = Boolean(navigator.webdriver);
   const DAY_MS = SRS.DAY_MS;
 
@@ -109,14 +110,53 @@
     } catch (error) {
       console.warn('读取进度失败', error);
     }
+    try {
+      const backup = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+      if (backup && backup.state && backup.state.version === SRS.VERSION) {
+        console.warn('已从上一份本地备份恢复');
+        return backup.state;
+      }
+    } catch (error) {
+      console.warn('读取备份失败', error);
+    }
     return SRS.createState();
   }
 
   function saveState() {
     try {
+      const previous = localStorage.getItem(STORE_KEY);
+      if (previous) {
+        try {
+          const parsed = JSON.parse(previous);
+          if (parsed && parsed.version === SRS.VERSION && Object.keys(parsed.words || {}).length > 0) {
+            localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), state: parsed }));
+          }
+        } catch (error) { /* ignore invalid previous */ }
+      }
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch (error) {
       console.warn('保存进度失败', error);
+    }
+  }
+
+  function backupInfo() {
+    try {
+      const backup = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+      if (!backup || !backup.state) return null;
+      return { at: backup.at || 0, words: Object.keys(backup.state.words || {}).length };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function restoreBackup() {
+    try {
+      const backup = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+      if (!backup || !backup.state) { toast('还没有可恢复的本地备份。'); return; }
+      applyImportedState(backup.state);
+      toast('已恢复上一份本地备份。');
+    } catch (error) {
+      toast('备份恢复失败。');
     }
   }
 
@@ -185,6 +225,7 @@
 
   const params = new URLSearchParams(location.search);
   let state = params.get('demo') === '1' ? demoState() : loadState();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let screen = 'home';
   let session = null;
   let quick = null;
@@ -2323,11 +2364,15 @@
           <div class="panel-head"><h3>进度</h3><span>${state.history.total} 次作答</span></div>
           <div class="mini-stats"><span><strong>${stats().mastered}</strong> 已掌握</span><span><strong>${stats().weak}</strong> 薄弱</span><span><strong>${state.words ? Object.keys(state.words).length : 0}</strong> 有记录</span></div>
           <div class="field-row">
-            <button class="ghost" data-action="load-demo">载入演示进度</button>
             <button class="ghost danger" data-action="reset">清空进度</button>
           </div>
           <p class="panel-note">清空只影响这台浏览器的 localStorage，不会动仓库数据。</p>
         </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>本地自动备份</h3><span>${backupInfo() ? new Date(backupInfo().at).toLocaleString() : '暂无备份'}</span></div>
+        <p class="panel-note">每次保存前会把上一份进度写成本地备份；浏览器清数据/换设备/换链接仍可能丢，重要进度请导出文件或生成同步码。当前备份包含 ${backupInfo() ? backupInfo().words : 0} 个词。</p>
+        <button class="ghost" data-action="restore-backup">恢复上一份备份</button>
       </div>
       <div class="panel sync-panel">
         <div class="panel-head"><h3>数据与同步</h3><span>本机 localStorage</span></div>
@@ -2771,10 +2816,13 @@
       saveState();
       render();
     } else if (action === 'load-demo') {
+      if (!window.confirm('演示进度会覆盖当前真实进度。先导出/同步码再继续？')) return;
       state = demoState();
       saveState();
-      toast('已载入演示进度。');
+      toast('已载入演示进度；可在设置恢复上一份备份。');
       render();
+    } else if (action === 'restore-backup') {
+      restoreBackup();
     } else if (action === 'reset') {
       if (window.confirm('清空这台浏览器里的全部练习进度？')) {
         state = SRS.createState();
