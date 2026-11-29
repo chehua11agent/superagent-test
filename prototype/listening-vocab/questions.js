@@ -258,6 +258,26 @@
     };
   }
 
+  function makeDoubleMatchBoard(items, rng, count = 5) {
+    if (!Array.isArray(items) || items.length < 2) return null;
+    const picked = shuffle(items, rng).slice(0, Math.min(count, items.length));
+    const pairs = picked.map((item, index) => ({
+      id: `${item.id}-${index}`,
+      item,
+      word: item.word,
+      phonetic: item.phonetic || '',
+      meaning: item.meaning,
+      pos: item.pos
+    }));
+    return {
+      mode: 'double',
+      pairs,
+      words: shuffle(pairs, rng),
+      sounds: shuffle(pairs, rng),
+      meanings: shuffle(pairs, rng)
+    };
+  }
+
   function makeFamilyQuestion(family, rng) {
     if (!family || !Array.isArray(family.members) || family.members.length < 2) return null;
     const base = family.members.find((member) => member.word === family.base) || family.members[0];
@@ -371,6 +391,7 @@
     makeSynonymQuestion,
     makeMatchQuestion,
     makeMatchBoard,
+    makeDoubleMatchBoard,
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,

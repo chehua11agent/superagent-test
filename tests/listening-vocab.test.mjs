@@ -305,6 +305,17 @@ test('歌词填空：有单行歌词，选项 1 个正确', () => {
   assert.equal(question.options.filter((option) => option.correct).length, 1);
 });
 
+test('双连线：单词、读音、中文三列各 5 个且一一对应', () => {
+  const board = Q.makeDoubleMatchBoard(wordsDoc.words.slice(0, 40), Q.mulberry32(6));
+  assert.equal(board.pairs.length, 5);
+  assert.equal(board.words.length, 5);
+  assert.equal(board.sounds.length, 5);
+  assert.equal(board.meanings.length, 5);
+  assert.deepEqual(new Set(board.words.map((pair) => pair.id)), new Set(board.pairs.map((pair) => pair.id)));
+  assert.deepEqual(new Set(board.sounds.map((pair) => pair.id)), new Set(board.pairs.map((pair) => pair.id)));
+  assert.deepEqual(new Set(board.meanings.map((pair) => pair.id)), new Set(board.pairs.map((pair) => pair.id)));
+});
+
 test('连连看：6 组，左右配对唯一，三种模式', () => {
   for (const mode of ['en-zh', 'audio-en', 'audio-zh']) {
     const board = Q.makeMatchBoard(wordsDoc.words.slice(0, 40), mode, Q.mulberry32(5));

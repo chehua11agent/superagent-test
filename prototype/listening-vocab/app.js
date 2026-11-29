@@ -749,6 +749,7 @@
             <button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文 连连看</button>
             <button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button>
             <button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
+            <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button>
           </div>
           <div class="hero-meta">
             <span>${DATA.meta.coreCount} 词库</span>
@@ -1177,7 +1178,7 @@
 
   function startToday() {
     todayRun = { stage: 1, startedAt: Date.now(), stages: [], correct: 0, answered: 0 };
-    const modes = ['en-zh', 'audio-en', 'audio-zh'];
+    const modes = ['en-zh', 'audio-en', 'audio-zh', 'double'];
     const index = new Date().getDate() % modes.length;
     startMatching(modes[index], { today: true });
   }
@@ -1282,11 +1283,70 @@
 
   function startMatching(mode = 'en-zh', options = {}) {
     const pool = SRS.selectWords(ALL, state, Date.now(), 12, rng);
-    const board = Q.makeMatchBoard(pool, mode, rng, 6);
+    const board = mode === 'double' ? Q.makeDoubleMatchBoard(pool, rng, 5) : Q.makeMatchBoard(pool, mode, rng, 6);
     if (!board) return;
-    matchBoard = { ...board, matched: new Set(), wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
+    matchBoard = { ...board, matched: new Set(), matchedMeaning: new Set(), matchedSound: new Set(), reviewed: new Set(), selectedWord: null, wrong: 0, startedAt: Date.now(), done: false, selectedLeft: null, today: Boolean(options.today) };
     screen = 'matching';
     render();
+  }
+
+  function matchDoubleWord(pairId) {
+    if (!matchBoard || matchBoard.done) return;
+    matchBoard.selectedWord = matchBoard.selectedWord === pairId ? null : pairId;
+    render();
+  }
+
+  function matchDoubleTarget(kind, pairId) {
+    if (!matchBoard || matchBoard.done) return;
+    const selected = matchBoard.selectedWord;
+    if (!selected) { toast('先点左边一个英文词。'); return; }
+    const pair = matchBoard.pairs.find((entry) => entry.id === pairId);
+    if (!pair) return;
+    if (pairId !== selected) {
+      matchBoard.wrong += 1;
+      sfx('wrong');
+      toast('不是这个词，再试一次');
+      render();
+      return;
+    }
+    if (kind === 'sound') speak(pair.item.word);
+    const set = kind === 'meaning' ? matchBoard.matchedMeaning : matchBoard.matchedSound;
+    set.add(pairId);
+    sfx('correct');
+    if (matchBoard.matchedMeaning.has(pairId) && matchBoard.matchedSound.has(pairId) && !matchBoard.reviewed.has(pairId)) {
+      matchBoard.reviewed.add(pairId);
+      SRS.review(state, pair.item.id, true, { type: 'match' });
+      saveState();
+    }
+    matchBoard.selectedWord = null;
+    const done = matchBoard.pairs.every((entry) => matchBoard.matchedMeaning.has(entry.id) && matchBoard.matchedSound.has(entry.id));
+    if (done) { matchBoard.done = true; burstConfetti(18); }
+    render();
+  }
+
+  function renderDoubleMatching() {
+    const board = matchBoard;
+    if (board.done) {
+      const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
+      return `<section class="matching-screen">
+        <div class="quick-top"><span class="eyebrow small">MATCHING COMPLETE</span><button class="ghost-btn small" data-action="matching-exit">回首页</button></div>
+        <div class="quick-summary"><span class="eyebrow small">英文 + 读音 + 中文</span><h2>双连线完成</h2><p>${board.pairs.length} 个词，每个都连了读音和意思；错 ${board.wrong} 次，用时 ${seconds} 秒。</p><div class="field-row">${board.today ? '<button class="primary" data-action="today-next">进入第 2 关：混合题</button>' : '<button class="primary" data-action="matching-again" data-mode="double">再来一局</button>'}<button class="ghost" data-action="matching-exit">回首页</button></div></div>
+      </section>`;
+    }
+    const doneCount = board.pairs.filter((pair) => board.matchedMeaning.has(pair.id) && board.matchedSound.has(pair.id)).length;
+    return `<section class="matching-screen">
+      <div class="quick-top"><span class="eyebrow small">DOUBLE MATCH · 英文 + 读音 + 中文</span><span class="muted">${doneCount} / ${board.pairs.length} 个词</span><button class="ghost-btn small" data-action="matching-exit">退出</button></div>
+      <p class="matching-hint">先点英文，再点它的读音或中文；每个词要连两次（读音 + 意思）。</p>
+      <div class="double-board">
+        <div class="double-column"><span class="double-head">英文</span>${board.words.map((pair) => {
+          const both = board.matchedMeaning.has(pair.id) && board.matchedSound.has(pair.id);
+          return `<button class="match-card ${both ? 'matched' : ''} ${board.selectedWord === pair.id ? 'selected' : ''}" data-action="double-word" data-id="${esc(pair.id)}" ${both ? 'disabled' : ''}><strong>${esc(pair.word)}</strong><span>${both ? '✓ 读音 ✓ 意思' : `${board.matchedSound.has(pair.id) ? '✓ 读音' : ''}${board.matchedMeaning.has(pair.id) ? ' ✓ 意思' : ''}`}</span></button>`;
+        }).join('')}</div>
+        <div class="double-column"><span class="double-head">读音</span>${board.sounds.map((pair) => `<button class="match-card ${board.matchedSound.has(pair.id) ? 'matched' : ''}" data-action="double-target" data-kind="sound" data-id="${esc(pair.id)}" ${board.matchedSound.has(pair.id) ? 'disabled' : ''}><strong>🔊 ${esc(pair.phonetic || '听发音')}</strong><span>点击听并连接</span></button>`).join('')}</div>
+        <div class="double-column"><span class="double-head">中文</span>${board.meanings.map((pair) => `<button class="match-card ${board.matchedMeaning.has(pair.id) ? 'matched' : ''}" data-action="double-target" data-kind="meaning" data-id="${esc(pair.id)}" ${board.matchedMeaning.has(pair.id) ? 'disabled' : ''}><strong>${esc(pair.meaning)}</strong><span>${esc(pair.pos || '')}</span></button>`).join('')}</div>
+      </div>
+      <p class="matching-note">错 ${board.wrong} 次 · 两边都连上词才变灰</p>
+    </section>`;
   }
 
   function matchLeft(pairId) {
@@ -1329,8 +1389,9 @@
 
   function renderMatching() {
     if (!matchBoard) return '';
+    if (matchBoard.mode === 'double') return renderDoubleMatching();
     const board = matchBoard;
-    const modeLabel = { 'en-zh': '英文 ↔ 中文', 'audio-en': '语音 ↔ 英文', 'audio-zh': '语音 ↔ 中文' }[board.mode] || '连连看';
+    const modeLabel = { 'en-zh': '英文 ↔ 中文', 'audio-en': '语音 ↔ 英文', 'audio-zh': '语音 ↔ 中文', double: '英文 + 读音 + 中文' }[board.mode] || '连连看';
     if (board.done) {
       const seconds = Math.max(1, Math.round((Date.now() - board.startedAt) / 1000));
       return `<section class="matching-screen">
@@ -1412,7 +1473,8 @@
     <div class="test-hub">
       <article class="test-card"><span>01 · 抽样</span><h3>快测词汇量</h3><p>125 词分层抽样，估算词汇量并初始化 SRS；3–5 分钟。</p><button class="primary" data-action="sweep-start" data-mode="sample">开始 125 词</button></article>
       <article class="test-card"><span>02 · 全量</span><h3>速认 2607</h3><p>一张卡一个词，认识/模糊/不认识；10–20 分钟扫完，写入 SRS。</p><button class="primary" data-action="quick-start">开始 2607</button></article>
-      <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button></div></article>
+      <article class="test-card test-card-wide"><span>03 · 连线</span><h3>三种连连看</h3><p>英文↔中文、语音↔英文、语音↔中文，6 组一局。</p><div class="matching-strip"><button class="ghost" data-action="start-matching" data-mode="en-zh">英文 ↔ 中文</button><button class="ghost" data-action="start-matching" data-mode="audio-en">语音 ↔ 英文</button><button class="ghost" data-action="start-matching" data-mode="audio-zh">语音 ↔ 中文</button>
+            <button class="ghost" data-action="start-matching" data-mode="double">双连线：英文 + 读音 + 中文</button></div></article>
       <article class="test-card test-card-wide"><span>04 · 歌曲</span><h3>歌词填空</h3><p>从你歌单里挑 10 行歌词，把命中的四级词挖空；做完记 SRS。</p><button class="primary" data-action="song-quiz">开始 10 题</button></article>
     </div>`;
   }
@@ -2578,6 +2640,10 @@
       startSongQuiz();
     } else if (action === 'start-matching') {
       startMatching(element.dataset.mode || 'en-zh');
+    } else if (action === 'double-word') {
+      matchDoubleWord(element.dataset.id);
+    } else if (action === 'double-target') {
+      matchDoubleTarget(element.dataset.kind, element.dataset.id);
     } else if (action === 'match-left') {
       matchLeft(element.dataset.id);
     } else if (action === 'match-right') {
