@@ -277,6 +277,24 @@
     };
   }
 
+  function makeWordFormQuestion(family, rng) {
+    const example = family && family.formExample;
+    if (!example || !example.sentence) return null;
+    const target = (family.members || []).find((member) => member.word === example.answer);
+    if (!target) return null;
+    const options = shuffle((family.members || []).map((member) => ({ text: member.word, correct: member.word === target.word, pos: member.pos || '' })), rng);
+    return {
+      type: 'form',
+      title: '词形填空',
+      prompt: `用括号里 ${family.base} 的正确形式填空：${example.sentence}`,
+      itemWord: target.word,
+      base: family.base,
+      answer: target.word,
+      options,
+      explanation: `${example.sentence.replace('____', target.word)} — ${example.zh || ''}；${target.word} ${target.pos || ''} ${target.meaning || ''}`
+    };
+  }
+
   function makeDoubleMatchBoard(items, rng, count = 5) {
     if (!Array.isArray(items) || items.length < 2) return null;
     const picked = shuffle(items, rng).slice(0, Math.min(count, items.length));
@@ -412,6 +430,7 @@
     makeMatchBoard,
     makeDoubleMatchBoard,
     makeContrastMatchBoard,
+    makeWordFormQuestion,
     makeConfusionQuestion,
     makeFamilyQuestion,
     makeContrastQuestion,
