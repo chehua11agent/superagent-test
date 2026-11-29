@@ -15,7 +15,7 @@
 | `lessons/05-environment.json` | 环境自然 12 词精讲 |
 | `lessons/06-tech.json` | 科技社会 12 词精讲 |
 | `focus.json` | 易混词辨析（11 组）+ 重点讲解（11 条） |
-| `families.json` | 16 组词族 / 词形（62 个词，含核心词与少量基础/派生词） |
+| `families.json` | 16 组词族 / 词形（62 个词），每组可选 `formExample` 挖空句 |
 | `contrast.json` | 632 组近义辨析（ECDICT resemble 过滤，含中文用法区别） |
 | `culture.json` | 33 个词的流行文化联想（游戏/音乐/影视/科技；编辑内容，不是词源） |
 | `common-words.json` | 例句/语境里出现、但不在 2607 核心词内的基础词（ECDICT，2239 个） |
