@@ -180,6 +180,7 @@
       audio: example.en,
       answer: example.en,
       hint: example.zh || item.meaning,
+      translation: example.zh || '',
       explanation: `${example.en} — ${example.zh || item.meaning}`
     };
   }
@@ -197,6 +198,7 @@
       prompt: `选词填空：${sentence}`,
       item,
       sentence,
+      translation: example.zh || '',
       options: uniqueOptions(item.word, candidates, (candidate) => candidate.word, 4, rng, (candidate) => candidate.id, (candidate) => candidate.pos).map((option) => option.correct ? { ...option, itemId: item.id, pos: item.pos } : option),
       explanation: `${example.en} — ${example.zh || item.meaning}`
     };
@@ -349,6 +351,7 @@
       prompt: `用括号里 ${family.base} 的正确形式填空：${example.sentence}`,
       itemWord: target.word,
       base: family.base,
+      translation: example.zh || '',
       answer: target.word,
       options,
       explanation: `${example.sentence.replace('____', target.word)} — ${example.zh || ''}；${target.word} ${target.pos || ''} ${target.meaning || ''}`
