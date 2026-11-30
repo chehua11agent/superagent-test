@@ -87,6 +87,7 @@
   const PACKS = INDEX.packs;
   const COMMON_ITEMS = (DATA.common && Array.isArray(DATA.common.words) ? DATA.common.words : []).map((entry) => ({ id: `common:${entry.w}`, word: entry.w, phonetic: entry.p || '', pos: entry.pos || '', meaning: entry.m || '', common: true }));
   const COMMON_BY_WORD = new Map(COMMON_ITEMS.map((item) => [item.word.toLowerCase(), item]));
+  const FUNCTION_WORDS = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'at', 'by', 'from', 'as', 'is', 'are', 'be', 'it', 'this', 'that']);
   const HIGH_COUNT = ALL.filter((item) => item.examPriority >= 0.75).length;
   const FOCUS = DATA.focus || { pairs: [], notes: {} };
   const FOCUS_PAIRS = Array.isArray(FOCUS.pairs) ? FOCUS.pairs : [];
@@ -2220,6 +2221,20 @@
     return html.replace(regex, '<mark>$1</mark>');
   }
 
+  function questionTranslation(question) {
+    if (!question) return '';
+    const item = question.item || (question.pairs && question.pairs[0] && question.pairs[0].item);
+    if (question.translation) return question.translation;
+    if (question.sentenceZh) return question.sentenceZh;
+    if (question.type === 'order') return question.translation || '';
+    if (question.type === 'dictation' || question.type === 'cloze') return (item.examples && item.examples[0] && item.examples[0].zh) || item.meaning;
+    if (question.type === 'form') return question.translation || item.meaning;
+    if (question.type === 'song') return '这句歌词暂无人工翻译；可看答案词的释义。';
+    if (question.type === 'synonym') return question.sentenceZh || item.meaning;
+    if (item) return `${item.word}：${item.meaning}`;
+    return '';
+  }
+
   function renderFeedback(question, correct, selfRating, chosenText) {
     const item = question.item || (question.pairs && question.pairs[0].item);
     const label = correct ? '答对了' : '再听一遍';
@@ -2238,6 +2253,7 @@
         ${familyBlock(item, true)}
         ${focusBlock(item, true)}
         ${dnaBlock(item)}
+        ${(() => { const translation = questionTranslation(question); return translation ? `<details class="q-translation" ${state.settings.translateAfterAnswer ? 'open' : ''}><summary>题干翻译</summary><p>${esc(translation)}</p></details>` : ''; })()}
         <div class="feedback-actions">
           ${exampleAudioButton(item)}
           <button class="primary" data-action="next">下一题 <span>→</span></button>
@@ -2698,6 +2714,7 @@
           <div class="toggle-row"><span>音效</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" data-action="toggle" data-setting="sfx" aria-pressed="${state.settings.sfx}"><i></i></button></div>
           <div class="toggle-row"><span>动效</span><button class="toggle ${state.settings.motion ? 'on' : ''}" data-action="toggle" data-setting="motion" aria-pressed="${state.settings.motion}"><i></i></button></div>
           <div class="toggle-row"><span>优先在线发音 <small class="muted">不用浏览器机械音</small></span><button class="toggle ${state.settings.onlineTts !== false ? 'on' : ''}" data-action="toggle" data-setting="onlineTts" aria-pressed="${state.settings.onlineTts !== false}"><i></i></button></div>
+          <div class="toggle-row"><span>答后显示题干翻译 <small class="muted">可折叠</small></span><button class="toggle ${state.settings.translateAfterAnswer ? 'on' : ''}" data-action="toggle" data-setting="translateAfterAnswer" aria-pressed="${state.settings.translateAfterAnswer}"><i></i></button></div>
           <div class="toggle-row"><span>系统语音兜底 <small class="muted">机械音，默认关</small></span><button class="toggle ${state.settings.systemTtsFallback ? 'on' : ''}" data-action="toggle" data-setting="systemTtsFallback" aria-pressed="${state.settings.systemTtsFallback}"><i></i></button></div>
           <div class="toggle-row"><span>减少动效（系统偏好）</span><span class="muted">${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '已检测到' : '未开启'}</span></div>
         </div>
@@ -2971,7 +2988,7 @@
     const word = phrase || term.dataset.word || term.textContent;
     const item = phrase ? null : dictLookup(word);
     if (phrase) {
-      const parts = phrase.split(/\s+/).map((part) => dictLookup(part)).filter(Boolean);
+      const parts = phrase.split(/\s+/).map((part) => dictLookup(part)).filter((part) => part && !FUNCTION_WORDS.has(part.word.toLowerCase()));
       tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(phrase)}</strong><span>固定搭配</span><button class="dict-play" data-dict-play="${esc(phrase)}" aria-label="播放搭配">▶</button></div><p>${parts.map((part) => `<span class="pos-badge">${esc(part.pos || '')}</span> ${esc(part.word)} ${esc(part.meaning)}`).join('；') || '逐词悬停可查'}</p><small>整条搭配 · 点击朗读</small>`;
       tip.hidden = false;
       const rect = term.getBoundingClientRect();
