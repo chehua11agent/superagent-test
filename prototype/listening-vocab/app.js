@@ -230,7 +230,6 @@
   const params = new URLSearchParams(location.search);
   let state = params.get('demo') === '1' ? demoState() : loadState();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  setTimeout(loadExampleAudio, 1500);
   let screen = 'home';
   let session = null;
   let quick = null;
@@ -2730,7 +2729,7 @@
       <div class="panel">
         <div class="panel-head"><h3>离线语音 Kokoro</h3><span>${state.settings.offlineVoice ? '已启用' : '未启用'}</span></div>
         <p class="panel-note">首次下载约 110MB（模型 + WASM），之后离线可用、任意单词/句子都能读；比系统机械音自然。下载会占手机存储，流量不足时别点。</p>
-        <button class="ghost" data-action="enable-kokoro">${state.settings.offlineVoice ? '检查/重新加载' : '启用离线语音（约 110MB）'}</button>
+        <div class="field-row"><button class="ghost" data-action="enable-kokoro">${state.settings.offlineVoice ? '检查/重新加载' : '启用离线语音（约 110MB）'}</button>${state.settings.offlineVoice ? '<button class="ghost" data-action="disable-kokoro">关闭离线语音</button>' : ''}</div>
       </div>
       <details class="settings-fold"><summary>数据、备份与同步</summary>
       <div class="panel">
@@ -3224,6 +3223,11 @@
       render();
     } else if (action === 'enable-kokoro') {
       enableKokoro();
+    } else if (action === 'disable-kokoro') {
+      state.settings.offlineVoice = false;
+      saveState();
+      toast('已关闭离线语音，回到在线发音。');
+      render();
     } else if (action === 'restore-backup') {
       restoreBackup();
     } else if (action === 'reset') {
