@@ -344,15 +344,19 @@
     return true;
   }
 
+  let preferredOnlineTts = null;
+
   function fallbackSpeak(text, options = {}, onFail = null) {
     stopFallbackAudio();
     setSpeaking(true);
     const value = String(text || '').trim();
     if (!value) { setSpeaking(false); return; }
-    const urls = [
-      `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(value)}&spd=3&source=web`,
-      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(value)}&type=2`
-    ];
+    const singleWord = !/\s/.test(value);
+    const youdao = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(value)}&type=2`;
+    const baidu = `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(value)}&spd=3&source=web`;
+    const urls = singleWord ? [youdao, baidu] : [baidu, youdao];
+    if (preferredOnlineTts === 'youdao' && urls[0] !== youdao) urls.reverse();
+    if (preferredOnlineTts === 'baidu' && urls[0] !== baidu) urls.reverse();
     let index = 0;
     const tryNext = () => {
       if (index >= urls.length) {
@@ -366,7 +370,8 @@
       audio.playbackRate = Math.max(0.5, Math.min(1.5, options.rate || state.settings.rate || 0.9));
       audio.onended = () => { setSpeaking(false); };
       audio.onerror = tryNext;
-      audio.play().catch((error) => {
+      const thisUrl = audio.src;
+      audio.play().then(() => { preferredOnlineTts = thisUrl.includes('youdao') ? 'youdao' : 'baidu'; }).catch((error) => {
         if (error && error.name === 'NotAllowedError') { setSpeaking(false); return; }
         tryNext();
       });
@@ -422,8 +427,8 @@
     if (!text) return;
     stopFallbackAudio();
     clearTimeout(speechStartedTimer);
-    if (playExampleSample(text)) return;
     if (state.settings.offlineVoice) { speakKokoro(text, options); return; }
+    if (playExampleSample(text)) return;
     if (!window.EXAMPLE_AUDIO && /[.!?]/.test(String(text))) {
       pendingExampleAudio = text;
       loadExampleAudio();
