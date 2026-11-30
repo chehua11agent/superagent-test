@@ -2490,6 +2490,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
 
   const params = new URLSearchParams(location.search);
   let state = params.get('demo') === '1' ? demoState() : loadState();
+  if (state.settings.offlineVoice) state.settings.offlineVoice = false;
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let screen = 'home';
   let session = null;
@@ -4992,11 +4993,6 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
           <p class="panel-note">清空只影响这台浏览器的 localStorage，不会动仓库数据。</p>
         </div>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h3>离线语音 Kokoro</h3><span>${state.settings.offlineVoice ? '已启用' : '未启用'}</span></div>
-        <p class="panel-note">首次下载约 110MB（模型 + WASM），之后离线可用、任意单词/句子都能读；比系统机械音自然。下载会占手机存储，流量不足时别点。</p>
-        <div class="field-row"><button class="ghost" data-action="enable-kokoro">${state.settings.offlineVoice ? '检查/重新加载' : '启用离线语音（约 110MB）'}</button>${state.settings.offlineVoice ? '<button class="ghost" data-action="disable-kokoro">关闭离线语音</button>' : ''}</div>
-      </div>
       <details class="settings-fold"><summary>数据、备份与同步</summary>
       <div class="panel">
         <div class="panel-head"><h3>本地自动备份</h3><span>${backupInfo() ? new Date(backupInfo().at).toLocaleString() : '暂无备份'}</span></div>
@@ -5022,7 +5018,7 @@ window.LISTENING_DATA = {"meta":{"coreCount":2607,"seedCount":72,"highCount":972
       </div>
       <div class="panel data-panel">
         <div class="panel-head"><h3>数据与边界</h3><span>data/cet4-listening</span></div>
-        <p>${DATA.meta.coreCount} 个核心词；${DATA.meta.seedCount} 个精讲种子；直接可配图 ${DATA.meta.coverage.visualizable} 个，场景候选 ${DATA.meta.coverage.sceneCandidates} 个。发音使用浏览器系统语音，可切声音和语速；不预生成 2607 个音频。</p>
+        <p>${DATA.meta.coreCount} 个核心词；${DATA.meta.seedCount} 个精讲种子；直接可配图 ${DATA.meta.coverage.visualizable} 个，场景候选 ${DATA.meta.coverage.sceneCandidates} 个。单词发音走在线词典，72 条精讲例句有本地预生成音频；不预生成 2607 个单词音频。</p>
         <p class="muted">例句为原创考试语境，不是真题原文。词义与音标来自 ECDICT（MIT）；配图比例为启发式估算，落地前需人工复核与授权确认。</p>
       </div>
       </details>`;
