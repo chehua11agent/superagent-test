@@ -1,0 +1,165 @@
+{
+  "id": "tech",
+  "title": "科技社会",
+  "subtitle": "Technology & Society",
+  "emoji": "⚡",
+  "color": "#a78bfa",
+  "words": [
+    {
+      "word": "technology",
+      "pos": "n.",
+      "meaning": "技术；工艺；科技",
+      "root": "techn(技艺) + -ology(学科)",
+      "rootNote": "希腊 techne 是技艺，-ology 是学科；研究技艺的学问，后来指技术本身。",
+      "collocations": ["new technology", "information technology"],
+      "examples": [
+        { "en": "Technology has changed the way we listen to music.", "zh": "科技改变了我们听音乐的方式。" }
+      ],
+      "synonyms": ["tech", "technique"],
+      "visual": { "kind": "object", "category": "device", "emoji": "💻" }
+    },
+    {
+      "word": "digital",
+      "pos": "adj.",
+      "meaning": "数字的；数码的",
+      "root": "digit(手指/数字) + -al",
+      "rootNote": "digit 原指手指，古人用手指计数，后来指数字；-al 是形容词后缀，表示数字的。",
+      "collocations": ["digital media", "a digital device"],
+      "examples": [
+        { "en": "Most students now read the news on digital platforms.", "zh": "现在大多数学生在数字平台上读新闻。" }
+      ],
+      "synonyms": ["electronic", "computerized"],
+      "visual": { "kind": "abstract", "category": "technology" }
+    },
+    {
+      "word": "data",
+      "pos": "n.",
+      "meaning": "数据；资料",
+      "root": "dat(给出) + -a",
+      "rootNote": "拉丁 datum 是“被给出的东西”，data 是复数；被记录下来、可供使用的信息就是数据。",
+      "collocations": ["collect data", "data analysis"],
+      "examples": [
+        { "en": "The app collects data to improve its listening exercises.", "zh": "这款应用收集数据来改进听力练习。" }
+      ],
+      "synonyms": ["information", "statistics"],
+      "visual": { "kind": "abstract", "category": "technology" }
+    },
+    {
+      "word": "network",
+      "pos": "n./v.",
+      "meaning": "网络；人脉；联网",
+      "root": "net(网) + work(工作)",
+      "rootNote": "net 是网，work 是工作；像网一样连接起来、一起工作的系统，就是网络。",
+      "collocations": ["a social network", "the network is down"],
+      "examples": [
+        { "en": "The campus network is slow during the lunch break.", "zh": "午休时校园网络很慢。" }
+      ],
+      "synonyms": ["system", "web"],
+      "visual": { "kind": "object", "category": "technology", "emoji": "🕸️" }
+    },
+    {
+      "word": "device",
+      "pos": "n.",
+      "meaning": "设备；装置；手段",
+      "root": "de-(分开) + vis(分) + -e",
+      "rootNote": "拉丁 dividere 是分开、设计；被设计出来、各部件分工完成一件事的东西，就是设备。",
+      "collocations": ["a mobile device", "a listening device"],
+      "examples": [
+        { "en": "This device can translate speech in real time.", "zh": "这个设备可以实时翻译语音。" }
+      ],
+      "synonyms": ["apparatus", "gadget"],
+      "visual": { "kind": "object", "category": "device", "emoji": "📱" }
+    },
+    {
+      "word": "screen",
+      "pos": "n./v.",
+      "meaning": "屏幕；银幕；筛查；遮挡",
+      "root": "screen(屏障)",
+      "rootNote": "screen 原指挡风的屏风；后来指显示影像的屏幕，也引申为“筛查、遮挡”。",
+      "collocations": ["on the screen", "screen the applicants"],
+      "examples": [
+        { "en": "Try not to look at a screen for an hour before bed.", "zh": "睡前一个小时尽量不要看屏幕。" }
+      ],
+      "synonyms": ["display", "monitor"],
+      "visual": { "kind": "object", "category": "device", "emoji": "🖥️" }
+    },
+    {
+      "word": "mobile",
+      "pos": "adj./n.",
+      "meaning": "移动的；可移动的；手机",
+      "root": "mob(移动) + -ile(能……的)",
+      "rootNote": "拉丁 movere 是移动，mob 是移动，-ile 是能……的；能移动的，就是移动的。",
+      "collocations": ["a mobile phone", "mobile payment"],
+      "examples": [
+        { "en": "Many people now pay for everything with a mobile phone.", "zh": "现在很多人用手机支付一切。" }
+      ],
+      "synonyms": ["portable", "movable"],
+      "visual": { "kind": "object", "category": "device", "emoji": "📱" }
+    },
+    {
+      "word": "system",
+      "pos": "n.",
+      "meaning": "系统；体系；制度",
+      "root": "sys-(一起) + tem(站)",
+      "rootNote": "希腊 systema 是“组合在一起”；各部分站在一起、互相配合的整体，就是系统。",
+      "collocations": ["an operating system", "the education system"],
+      "examples": [
+        { "en": "The new system makes it easier to book a seat.", "zh": "新系统让订座变得更方便。" }
+      ],
+      "synonyms": ["structure", "framework"],
+      "visual": { "kind": "abstract", "category": "technology" }
+    },
+    {
+      "word": "software",
+      "pos": "n.",
+      "meaning": "软件",
+      "root": "soft(软) + ware(制品)",
+      "rootNote": "soft 是软，ware 是制品；相对于硬件的“软制品”，就是软件。",
+      "collocations": ["install software", "a piece of software"],
+      "examples": [
+        { "en": "The software can turn any article into a listening exercise.", "zh": "这款软件能把任何文章变成听力练习。" }
+      ],
+      "synonyms": ["program", "application"],
+      "visual": { "kind": "abstract", "category": "technology" }
+    },
+    {
+      "word": "community",
+      "pos": "n.",
+      "meaning": "社区；群体；共同体",
+      "root": "com-(共同) + mun(服务) + -ity",
+      "rootNote": "com- 是共同，mun 是服务、义务；共同承担义务、一起生活的一群人，就是社区。",
+      "collocations": ["the local community", "a sense of community"],
+      "examples": [
+        { "en": "The library offers free classes for the local community.", "zh": "图书馆为当地社区提供免费课程。" }
+      ],
+      "synonyms": ["neighborhood", "group"],
+      "visual": { "kind": "scene", "category": "people", "emoji": "🏘️" }
+    },
+    {
+      "word": "volunteer",
+      "pos": "n./v.",
+      "meaning": "志愿者；自愿做",
+      "root": "vol(意愿) + -unteer",
+      "rootNote": "拉丁 voluntas 是意愿，vol 是愿意；出于自己意愿去做事的人，就是志愿者。",
+      "collocations": ["volunteer work", "volunteer to help"],
+      "examples": [
+        { "en": "She volunteers at the animal shelter every weekend.", "zh": "她每个周末都在动物收容所做志愿者。" }
+      ],
+      "synonyms": ["helper", "offer"],
+      "visual": { "kind": "abstract", "category": "people" }
+    },
+    {
+      "word": "communicate",
+      "pos": "v.",
+      "meaning": "交流；传达；通讯",
+      "root": "com-(共同) + mun(服务/共享) + -icate",
+      "rootNote": "com- 是共同，mun 是共享；把信息拿出来共享，就是交流、传达。",
+      "collocations": ["communicate with others", "communicate clearly"],
+      "examples": [
+        { "en": "Listening well is the first step to communicate clearly.", "zh": "认真倾听是清晰沟通的第一步。" }
+      ],
+      "synonyms": ["convey", "connect"],
+      "visual": { "kind": "abstract", "category": "action" }
+    }
+  ]
+}

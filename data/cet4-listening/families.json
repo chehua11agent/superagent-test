@@ -1,0 +1,584 @@
+{
+ "families": [
+  {
+   "id": "assist",
+   "base": "assist",
+   "title": "assist 家族",
+   "note": "assist 是动词；assistant 是“助手（人）”；assistance 是“帮助（抽象）”。",
+   "members": [
+    {
+     "word": "assist",
+     "pos": "n.",
+     "meaning": "帮助；协助；促进",
+     "core": true
+    },
+    {
+     "word": "assistant",
+     "pos": "n.",
+     "meaning": "助手；助理；助教",
+     "core": true
+    },
+    {
+     "word": "assistance",
+     "pos": "n.",
+     "meaning": "协助；援助",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "assistance",
+    "sentence": "She offered ____ to the new students.",
+    "zh": "她向新生提供了帮助。"
+   }
+  },
+  {
+   "id": "economy",
+   "base": "economy",
+   "title": "economy 家族",
+   "note": "economy 是经济/节约；economic 是“经济的（领域）”；economical 是“节约的/划算的”；economist 是经济学家。",
+   "members": [
+    {
+     "word": "economy",
+     "pos": "n.",
+     "meaning": "经济；理财；节约",
+     "core": true
+    },
+    {
+     "word": "economic",
+     "pos": "adj.",
+     "meaning": "经济上的；实用的；节省的",
+     "core": true
+    },
+    {
+     "word": "economical",
+     "pos": "adj.",
+     "meaning": "节俭的；经济的；合算的",
+     "core": true
+    },
+    {
+     "word": "economist",
+     "pos": "n.",
+     "meaning": "经济学者；经济家",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "economical",
+    "sentence": "This car is more ____ on fuel.",
+    "zh": "这辆车更省油。"
+   }
+  },
+  {
+   "id": "compete",
+   "base": "compete",
+   "title": "compete 家族",
+   "note": "compete 是动词；competition 是比赛/竞争；competitive 是“有竞争力的”；competitor 是竞争者。",
+   "members": [
+    {
+     "word": "compete",
+     "pos": "v.",
+     "meaning": "竞争；对抗",
+     "core": true
+    },
+    {
+     "word": "competition",
+     "pos": "n.",
+     "meaning": "竞争；竞赛",
+     "core": true
+    },
+    {
+     "word": "competitive",
+     "pos": "adj.",
+     "meaning": "竞争的",
+     "core": true
+    },
+    {
+     "word": "competitor",
+     "pos": "n.",
+     "meaning": "竞争者",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "competition",
+    "sentence": "The ____ for the job was fierce.",
+    "zh": "这份工作的竞争很激烈。"
+   }
+  },
+  {
+   "id": "employ",
+   "base": "employ",
+   "title": "employ 家族",
+   "note": "employ 是雇用；employee 是雇员；employer 是雇主；employment 是就业/雇用。",
+   "members": [
+    {
+     "word": "employ",
+     "pos": "n.",
+     "meaning": "雇用",
+     "core": false
+    },
+    {
+     "word": "employee",
+     "pos": "n.",
+     "meaning": "职员；员工；受雇人员",
+     "core": true
+    },
+    {
+     "word": "employer",
+     "pos": "n.",
+     "meaning": "雇主；老板",
+     "core": true
+    },
+    {
+     "word": "employment",
+     "pos": "n.",
+     "meaning": "雇用；职业；工作",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "employment",
+    "sentence": "The program helps young people find ____.",
+    "zh": "这个项目帮助年轻人就业。"
+   }
+  },
+  {
+   "id": "vary",
+   "base": "vary",
+   "title": "vary 家族",
+   "note": "vary 是变化；various 是各种各样的；variety 是多样性/种类；variable 是变量/多变的。",
+   "members": [
+    {
+     "word": "vary",
+     "pos": "v.",
+     "meaning": "改变；使多样化；变化",
+     "core": true
+    },
+    {
+     "word": "various",
+     "pos": "adj.",
+     "meaning": "不同的；各种的；多方面的",
+     "core": true
+    },
+    {
+     "word": "variety",
+     "pos": "n.",
+     "meaning": "多样；种类；变种",
+     "core": true
+    },
+    {
+     "word": "variable",
+     "pos": "n.",
+     "meaning": "易变的事物；变数；可变物",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "variety",
+    "sentence": "The shop sells a wide ____ of teas.",
+    "zh": "这家店卖很多种茶。"
+   }
+  },
+  {
+   "id": "consider",
+   "base": "consider",
+   "title": "consider 家族",
+   "note": "consider 是考虑；consideration 是考虑/体谅；considerable 是相当大的；considerate 是体贴的。",
+   "members": [
+    {
+     "word": "consider",
+     "pos": "v.",
+     "meaning": "考虑；思考；认为",
+     "core": false
+    },
+    {
+     "word": "consideration",
+     "pos": "n.",
+     "meaning": "考虑；原因",
+     "core": true
+    },
+    {
+     "word": "considerable",
+     "pos": "adj.",
+     "meaning": "相当的；可观的；重要的",
+     "core": true
+    },
+    {
+     "word": "considerate",
+     "pos": "adj.",
+     "meaning": "体贴的；体谅的；考虑周到的",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "considerate",
+    "sentence": "It was very ____ of you to call.",
+    "zh": "你打电话来真是体贴。"
+   }
+  },
+  {
+   "id": "respect",
+   "base": "respect",
+   "title": "respect 家族",
+   "note": "respect 是尊重/方面；respectful 是恭敬的；respectable 是体面的；respective 是各自的。",
+   "members": [
+    {
+     "word": "respect",
+     "pos": "n.",
+     "meaning": "尊敬；尊重；问候",
+     "core": true
+    },
+    {
+     "word": "respectful",
+     "pos": "adj.",
+     "meaning": "表示尊敬的；有礼貌的；谦恭的",
+     "core": false
+    },
+    {
+     "word": "respectable",
+     "pos": "adj.",
+     "meaning": "值得尊重的；人格高尚的；相当数量的",
+     "core": false
+    },
+    {
+     "word": "respective",
+     "pos": "adj.",
+     "meaning": "分别的；各自的",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "respect",
+    "sentence": "Students should show ____ to their teachers.",
+    "zh": "学生应该尊重老师。"
+   }
+  },
+  {
+   "id": "sense",
+   "base": "sense",
+   "title": "sense 家族",
+   "note": "sense 是感觉/意义；sensible 是明智的；sensitive 是敏感的；sensitivity 是敏感性。",
+   "members": [
+    {
+     "word": "sense",
+     "pos": "n.",
+     "meaning": "感应；感觉；感官",
+     "core": false
+    },
+    {
+     "word": "sensible",
+     "pos": "adj.",
+     "meaning": "有感觉的；敏感的；明智的",
+     "core": true
+    },
+    {
+     "word": "sensitive",
+     "pos": "adj.",
+     "meaning": "敏感的；易感的；灵敏的",
+     "core": true
+    },
+    {
+     "word": "sensitivity",
+     "pos": "n.",
+     "meaning": "敏感；灵敏度",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "sensitive",
+    "sentence": "She is very ____ to criticism.",
+    "zh": "她对批评很敏感。"
+   }
+  },
+  {
+   "id": "able",
+   "base": "able",
+   "title": "able 家族",
+   "note": "able 是能够的；ability 是能力；enable 是使能够；disable 是使失去能力。",
+   "members": [
+    {
+     "word": "able",
+     "pos": "adj.",
+     "meaning": "能干的；能够的",
+     "core": false
+    },
+    {
+     "word": "ability",
+     "pos": "n.",
+     "meaning": "能力；才干",
+     "core": true
+    },
+    {
+     "word": "enable",
+     "pos": "v.",
+     "meaning": "使能够",
+     "core": true
+    },
+    {
+     "word": "disable",
+     "pos": "v.",
+     "meaning": "使失去能力；使残废；(律)使无资格",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "ability",
+    "sentence": "He has the ____ to solve difficult problems.",
+    "zh": "他有解决难题的能力。"
+   }
+  },
+  {
+   "id": "create",
+   "base": "create",
+   "title": "create 家族",
+   "note": "create 是创造；creation 是创造物/创作；creative 是有创造力的；creativity 是创造力；creator 是创造者。",
+   "members": [
+    {
+     "word": "create",
+     "pos": "v.",
+     "meaning": "创造；建造；引起",
+     "core": true
+    },
+    {
+     "word": "creation",
+     "pos": "n.",
+     "meaning": "创造；创作物；发明",
+     "core": false
+    },
+    {
+     "word": "creative",
+     "pos": "adj.",
+     "meaning": "有创造力的；创作的；产生的",
+     "core": true
+    },
+    {
+     "word": "creativity",
+     "pos": "n.",
+     "meaning": "创造力；创造性",
+     "core": false
+    },
+    {
+     "word": "creator",
+     "pos": "n.",
+     "meaning": "上帝；创造者；创作者",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "creative",
+    "sentence": "She is a ____ designer.",
+    "zh": "她是一位有创造力的设计师。"
+   }
+  },
+  {
+   "id": "organize",
+   "base": "organize",
+   "title": "organize 家族",
+   "note": "organize 是组织；organization 是组织/机构；organizational 是组织的。",
+   "members": [
+    {
+     "word": "organize",
+     "pos": "v.",
+     "meaning": "组织；有机化；给予生机",
+     "core": true
+    },
+    {
+     "word": "organization",
+     "pos": "n.",
+     "meaning": "组织；结构；团体",
+     "core": true
+    },
+    {
+     "word": "organizational",
+     "pos": "adj.",
+     "meaning": "组织的",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "organization",
+    "sentence": "He works for a large ____.",
+    "zh": "他在一家大型组织工作。"
+   }
+  },
+  {
+   "id": "communicate",
+   "base": "communicate",
+   "title": "communicate 家族",
+   "note": "communicate 是交流；communication 是交流/通信；communicative 是善于交流的。",
+   "members": [
+    {
+     "word": "communicate",
+     "pos": "v.",
+     "meaning": "交流；传达；通讯",
+     "core": true
+    },
+    {
+     "word": "communication",
+     "pos": "n.",
+     "meaning": "交流；交通；通讯",
+     "core": true
+    },
+    {
+     "word": "communicative",
+     "pos": "adj.",
+     "meaning": "健谈的；爱说话的；交际的",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "communication",
+    "sentence": "Good ____ is important in a team.",
+    "zh": "良好的沟通在团队中很重要。"
+   }
+  },
+  {
+   "id": "invent",
+   "base": "invent",
+   "title": "invent 家族",
+   "note": "invent 是发明；invention 是发明物；inventor 是发明家；inventive 是有发明才能的。",
+   "members": [
+    {
+     "word": "invent",
+     "pos": "v.",
+     "meaning": "发明；创作；虚构",
+     "core": true
+    },
+    {
+     "word": "invention",
+     "pos": "n.",
+     "meaning": "发明；创作能力；虚构的故事",
+     "core": true
+    },
+    {
+     "word": "inventor",
+     "pos": "n.",
+     "meaning": "发明家",
+     "core": false
+    },
+    {
+     "word": "inventive",
+     "pos": "adj.",
+     "meaning": "善于创造的；发明的",
+     "core": false
+    }
+   ],
+   "formExample": {
+    "answer": "invention",
+    "sentence": "The telephone was a great ____.",
+    "zh": "电话是一项伟大的发明。"
+   }
+  },
+  {
+   "id": "nation",
+   "base": "nation",
+   "title": "nation 家族",
+   "note": "nation 是国家/民族；national 是国家的；international 是国际的；nationality 是国籍。",
+   "members": [
+    {
+     "word": "nation",
+     "pos": "n.",
+     "meaning": "国家；民族",
+     "core": false
+    },
+    {
+     "word": "national",
+     "pos": "adj.",
+     "meaning": "国家的；国立的；全国性的",
+     "core": false
+    },
+    {
+     "word": "international",
+     "pos": "adj.",
+     "meaning": "国际的",
+     "core": false
+    },
+    {
+     "word": "nationality",
+     "pos": "n.",
+     "meaning": "国籍；国家；民族性",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "nationality",
+    "sentence": "Please write your name and ____.",
+    "zh": "请写下你的姓名和国籍。"
+   }
+  },
+  {
+   "id": "direct",
+   "base": "direct",
+   "title": "direct 家族",
+   "note": "direct 是直接的/指导；direction 是方向；director 是导演/主管；directly 是直接地。",
+   "members": [
+    {
+     "word": "direct",
+     "pos": "adj.",
+     "meaning": "直接的；坦白的",
+     "core": false
+    },
+    {
+     "word": "direction",
+     "pos": "n.",
+     "meaning": "方向；指导；趋势",
+     "core": false
+    },
+    {
+     "word": "director",
+     "pos": "n.",
+     "meaning": "主管；导演；董事",
+     "core": false
+    },
+    {
+     "word": "directly",
+     "pos": "adv.",
+     "meaning": "径直地；直接地；直率地",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "directly",
+    "sentence": "She spoke ____ to the manager.",
+    "zh": "她直接和经理谈了。"
+   }
+  },
+  {
+   "id": "wide",
+   "base": "wide",
+   "title": "wide 家族",
+   "note": "wide 是宽的；width 是宽度；widely 是广泛地；widen 是加宽。",
+   "members": [
+    {
+     "word": "wide",
+     "pos": "adj.",
+     "meaning": "宽的；广阔的；普遍的",
+     "core": false
+    },
+    {
+     "word": "width",
+     "pos": "n.",
+     "meaning": "宽度；宽广；广博",
+     "core": true
+    },
+    {
+     "word": "widely",
+     "pos": "adv.",
+     "meaning": "广泛地",
+     "core": false
+    },
+    {
+     "word": "widen",
+     "pos": "v.",
+     "meaning": "弄宽；加宽；扩大",
+     "core": true
+    }
+   ],
+   "formExample": {
+    "answer": "width",
+    "sentence": "Measure the ____ of the table.",
+    "zh": "量一下桌子的宽度。"
+   }
+  }
+ ]
+}

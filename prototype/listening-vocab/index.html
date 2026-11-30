@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#05060b" />
+    <title>LISTEN//CET4 · 四级听力词汇 15 天冲刺</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060b'/%3E%3Cpath d='M5 16h4l3-8 4 16 4-12 3 6h4' fill='none' stroke='%235eead4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true">
+      <span class="aurora-1"></span>
+      <span class="aurora-2"></span>
+      <span class="aurora-3"></span>
+    </div>
+    <div class="grid-mask" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <button class="brand" data-action="nav" data-screen="home" aria-label="回到今日">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <path d="M4 16h4l3-8 4 16 4-12 3 6h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>LISTEN<span>//</span>CET4</strong>
+          <small>15-DAY SPRINT</small>
+        </span>
+      </button>
+
+      <nav class="nav" aria-label="主导航">
+        <button data-action="nav" data-screen="home" class="active">今日</button>
+        <button data-action="nav" data-screen="quick">速测</button>
+        <button data-action="nav" data-screen="library">词库</button>
+        <button data-action="nav" data-screen="contrast">辨析</button>
+        <button data-action="nav" data-screen="playlists">听歌</button>
+        <button data-action="nav" data-screen="dashboard">掌握度</button>
+        <button data-action="nav" data-screen="settings">设置</button>
+      </nav>
+
+      <div class="top-stats">
+        <span class="pill" id="top-streak" title="连续学习天数">🔥 0</span>
+        <span class="pill pill-accent" id="top-mastery" title="全词库掌握度">0%</span>
+      </div>
+    </header>
+
+    <main id="app" class="app" aria-live="polite"></main>
+    <div id="overlay" class="overlay-root"></div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+    <noscript>
+      <div class="noscript">这个练习页需要 JavaScript。请在浏览器中打开 <code>index.html</code>。</div>
+    </noscript>
+
+    <script src="data.js"></script>
+    <script src="srs.js"></script>
+    <script src="questions.js"></script>
+    <script src="kokoro-loader.js"></script>
+    <script src="app.js"></script>
+    <div id="dict-tip" class="dict-tip" hidden></div>
+</body>
+</html>

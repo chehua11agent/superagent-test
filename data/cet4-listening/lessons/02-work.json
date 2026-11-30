@@ -1,0 +1,165 @@
+{
+  "id": "work",
+  "title": "工作求职",
+  "subtitle": "Work & Career",
+  "emoji": "💼",
+  "color": "#f59e0b",
+  "words": [
+    {
+      "word": "resume",
+      "pos": "n./v.",
+      "meaning": "简历；重新开始",
+      "root": "re-(再) + sum(拿/开始) + -e",
+      "rootNote": "re- 是再，sum 是拿、开始；重新拿起，就是重新开始。求职时把经历重新整理成一页，就是简历。",
+      "collocations": ["send a resume", "update your resume"],
+      "examples": [
+        { "en": "Please send your resume and a short cover letter to the manager.", "zh": "请把简历和一封简短的求职信发给经理。" }
+      ],
+      "synonyms": ["CV", "curriculum vitae"],
+      "visual": { "kind": "object", "category": "paper", "emoji": "📄" }
+    },
+    {
+      "word": "interview",
+      "pos": "n./v.",
+      "meaning": "面试；采访；面谈",
+      "root": "inter-(之间) + view(看)",
+      "rootNote": "inter- 是在……之间，view 是看；双方坐下来互相看看、当面交谈，就是面试或采访。",
+      "collocations": ["a job interview", "interview a candidate"],
+      "examples": [
+        { "en": "She has a job interview with a software company tomorrow.", "zh": "她明天有一场软件公司的求职面试。" }
+      ],
+      "synonyms": ["meeting", "conversation"],
+      "visual": { "kind": "abstract", "category": "event" }
+    },
+    {
+      "word": "salary",
+      "pos": "n.",
+      "meaning": "薪水；工资",
+      "root": "sal(盐) + -ary",
+      "rootNote": "拉丁 sal 是盐。古罗马曾用盐作为报酬，salarium 后来变成“薪水”。",
+      "collocations": ["a monthly salary", "raise the salary"],
+      "examples": [
+        { "en": "The job offers a good salary and a flexible schedule.", "zh": "这份工作薪水不错，时间也灵活。" }
+      ],
+      "synonyms": ["pay", "wage"],
+      "visual": { "kind": "object", "category": "money", "emoji": "💰" }
+    },
+    {
+      "word": "colleague",
+      "pos": "n.",
+      "meaning": "同事；同僚",
+      "root": "col-(共同) + league(联盟)",
+      "rootNote": "col- 是共同，league 是联盟；在同一个联盟里共事的人，就是同事。",
+      "collocations": ["a close colleague", "work with colleagues"],
+      "examples": [
+        { "en": "My colleagues helped me prepare for the presentation.", "zh": "同事们帮我准备了这次展示。" }
+      ],
+      "synonyms": ["coworker", "partner"],
+      "visual": { "kind": "abstract", "category": "people" }
+    },
+    {
+      "word": "employer",
+      "pos": "n.",
+      "meaning": "雇主；老板",
+      "root": "employ(雇用) + -er(人)",
+      "rootNote": "employ 是雇用，-er 表示人；雇用别人的人就是雇主。",
+      "collocations": ["a former employer", "the employer's rights"],
+      "examples": [
+        { "en": "The employer asked all staff to attend the safety training.", "zh": "雇主要求全体员工参加安全培训。" }
+      ],
+      "synonyms": ["boss", "company"],
+      "visual": { "kind": "abstract", "category": "people" }
+    },
+    {
+      "word": "candidate",
+      "pos": "n.",
+      "meaning": "候选人；申请人",
+      "root": "cand(白) + -idate",
+      "rootNote": "拉丁 candidatus 原指穿白袍的人；古罗马竞选者穿白袍示人，后来指候选人。",
+      "collocations": ["a strong candidate", "interview a candidate"],
+      "examples": [
+        { "en": "Only two candidates passed the first round of interviews.", "zh": "只有两名候选人通过了第一轮面试。" }
+      ],
+      "synonyms": ["applicant", "contender"],
+      "visual": { "kind": "abstract", "category": "people" }
+    },
+    {
+      "word": "contract",
+      "pos": "n./v.",
+      "meaning": "合同；收缩；感染",
+      "root": "con-(共同) + tract(拉)",
+      "rootNote": "con- 是共同，tract 是拉；双方把条件拉到一起、定下来，就是合同；把东西拉紧则是收缩。",
+      "collocations": ["sign a contract", "a two-year contract"],
+      "examples": [
+        { "en": "Read the contract carefully before you sign it.", "zh": "签字之前请仔细阅读合同。" }
+      ],
+      "synonyms": ["agreement", "deal"],
+      "visual": { "kind": "object", "category": "paper", "emoji": "📝" }
+    },
+    {
+      "word": "negotiate",
+      "pos": "v.",
+      "meaning": "谈判；协商；谈妥",
+      "root": "neg-(不) + oti(闲暇) + -ate",
+      "rootNote": "拉丁 negotiari 是做生意，字面是“不闲”；做生意要反复商量，negotiate 就是谈判、协商。",
+      "collocations": ["negotiate a deal", "negotiate with the company"],
+      "examples": [
+        { "en": "The two sides are still trying to negotiate a better price.", "zh": "双方仍在努力谈一个更好的价格。" }
+      ],
+      "synonyms": ["bargain", "discuss"],
+      "visual": { "kind": "action", "category": "people", "emoji": "🤝" }
+    },
+    {
+      "word": "profession",
+      "pos": "n.",
+      "meaning": "职业；专业",
+      "root": "pro-(公开) + fess(说) + -ion",
+      "rootNote": "pro- 是公开，fess 是说；公开宣称自己从事的行当，就是职业。",
+      "collocations": ["the teaching profession", "a respected profession"],
+      "examples": [
+        { "en": "Nursing is a profession that requires patience and skill.", "zh": "护理是一个需要耐心和技能的职业。" }
+      ],
+      "synonyms": ["occupation", "career"],
+      "visual": { "kind": "abstract", "category": "work" }
+    },
+    {
+      "word": "qualification",
+      "pos": "n.",
+      "meaning": "资格；条件；资质",
+      "root": "qual(性质) + -ification(使成为)",
+      "rootNote": "qual 表示性质，-ification 是使成为；使你具备某种性质或条件，就是资格。",
+      "collocations": ["a teaching qualification", "meet the qualifications"],
+      "examples": [
+        { "en": "This position requires a qualification in computer science.", "zh": "这个职位要求具备计算机科学的资质。" }
+      ],
+      "synonyms": ["credential", "requirement"],
+      "visual": { "kind": "abstract", "category": "work" }
+    },
+    {
+      "word": "apply",
+      "pos": "v.",
+      "meaning": "申请；应用；涂抹",
+      "root": "ap-(向) + ply(折叠/贴合)",
+      "rootNote": "ap- 是向，ply 是折叠、贴合；把材料贴到某处是应用或涂抹，把申请递向某个岗位就是申请。",
+      "collocations": ["apply for a job", "apply a method"],
+      "examples": [
+        { "en": "You can apply for the internship online before May.", "zh": "你可以在五月前在线申请这份实习。" }
+      ],
+      "synonyms": ["request", "use"],
+      "visual": { "kind": "abstract", "category": "action" }
+    },
+    {
+      "word": "career",
+      "pos": "n.",
+      "meaning": "职业生涯；事业",
+      "root": "car(车) + -eer",
+      "rootNote": "拉丁 carrus 是车，carraria 是车道；career 原指车跑的道路，后来比喻人一生走过的职业道路。",
+      "collocations": ["a successful career", "career development"],
+      "examples": [
+        { "en": "She gave up a stable job to build a career in design.", "zh": "她放弃了稳定的工作，去发展设计事业。" }
+      ],
+      "synonyms": ["profession", "vocation"],
+      "visual": { "kind": "object", "category": "growth", "emoji": "📈" }
+    }
+  ]
+}
