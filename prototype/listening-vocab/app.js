@@ -1379,6 +1379,8 @@
 
   function contrastMatchWord(id) {
     if (!matchBoard || matchBoard.done) return;
+    const pair = matchBoard.pairs.find((entry) => entry.id === id);
+    if (pair) speak(pair.item.word);
     matchBoard.selectedWord = matchBoard.selectedWord === id ? null : id;
     render();
   }
@@ -1544,6 +1546,8 @@
 
   function matchDoubleWord(pairId) {
     if (!matchBoard || matchBoard.done) return;
+    const pair = matchBoard.pairs.find((entry) => entry.id === pairId);
+    if (pair) speak(pair.item.word);
     matchBoard.selectedWord = matchBoard.selectedWord === pairId ? null : pairId;
     render();
   }
@@ -1606,13 +1610,15 @@
     const card = matchBoard.left.find((entry) => entry.pairId === pairId);
     if (!card || matchBoard.matched.has(pairId)) return;
     matchBoard.selectedLeft = pairId;
-    if (card.kind === 'audio') speak(card.pair.item.word);
+    speak(card.pair.item.word);
     render();
   }
 
   function matchRight(pairId) {
     if (!matchBoard || matchBoard.done || !matchBoard.selectedLeft) return;
     if (matchBoard.matched.has(pairId)) return;
+    const rightCard = matchBoard.right.find((entry) => entry.pairId === pairId);
+    if (rightCard) speak(rightCard.pair.item.word);
     const leftId = matchBoard.selectedLeft;
     if (leftId === pairId) {
       const pair = matchBoard.pairs.find((entry) => entry.id === pairId);
