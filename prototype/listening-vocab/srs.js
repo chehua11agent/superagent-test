@@ -56,6 +56,7 @@
         onlineTts: true,
         systemTtsFallback: false,
         offlineVoice: false,
+        translateAfterAnswer: true,
         newPerDay: 20
       }
     };
