@@ -2181,7 +2181,7 @@
           <span class="q-mode">${session.mode && session.mode.startsWith('today') ? '今日闯关' : session.mode === 'diagnosis' ? '弱项诊断' : session.mode === 'family' ? '词族训练' : session.mode === 'single' ? (session.endless ? '单项 · 无尽' : '单项') : session.mode === 'contrast' ? '近义辨析' : session.packId ? esc((PACKS.find((p) => p.id === session.packId) || {}).title || '') : '全库加权'}</span>
         </div>
         ${question.type === 'song' && question.source ? `<div class="song-question-source"><span>来自歌单</span><strong>${hoverify(question.source)}</strong></div>` : ''}
-        <p class="q-prompt">${esc(question.prompt)}</p>
+        <p class="q-prompt">${hoverify(question.prompt)}</p>
         ${question.type === 'match' || question.type === 'contrast' || question.type === 'song' || question.type === 'cloze' || question.type === 'form' ? '' : `
           <div class="audio-zone">
             <button class="audio-btn" data-action="play" aria-label="播放发音">
@@ -3000,7 +3000,7 @@
       tip.style.top = `${top}px`;
       return;
     }
-    tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(item ? item.word : word)}</strong><span>${esc(item ? (item.phonetic || '') : '词库未收录')}</span><button class="dict-play" data-dict-play="${esc(word)}" aria-label="播放读音">▶</button></div>${item ? `<p><span class="pos-badge">${esc(item.pos || '')}</span> ${esc(item.meaning)}</p><small>点击发音 · 再点关闭</small>` : '<p>这个词不在 2607 核心词里，仍可听发音。</p>'}`;
+    tip.innerHTML = `<div class="dict-tip-head"><strong>${esc(item ? item.word : word)}</strong><span>${item ? `${item.common ? '基础词 · ' : ''}${esc(item.phonetic || '')}` : '词库未收录'}</span><button class="dict-play" data-dict-play="${esc(word)}" aria-label="播放读音">▶</button></div>${item ? `<p><span class="pos-badge">${esc(item.pos || '')}</span> ${esc(item.meaning)}</p><small>点击发音 · 再点关闭</small>` : '<p>这个词不在 2607 核心词里，仍可听发音。</p>'}`;
     tip.hidden = false;
     const rect = term.getBoundingClientRect();
     const width = Math.min(300, window.innerWidth - 24);
