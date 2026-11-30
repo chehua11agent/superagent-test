@@ -2757,6 +2757,8 @@
       </div>
       <div class="panel data-panel">
         <div class="panel-head"><h3>数据与边界</h3><span>data/cet4-listening</span></div>
+        <div class="field-row"><a class="download-link" href="downloads/cet4-listening-2607.apkg" download>下载 Anki 牌组（2607 词，1.1MB）</a></div>
+        <p class="panel-note">Anki：文件 → 导入，选这个 .apkg。单词用 Anki 内置 TTS 读；72 个精讲例句带本地音频。手机 Anki 也可导入。</p>
         <p>${DATA.meta.coreCount} 个核心词；${DATA.meta.seedCount} 个精讲种子；直接可配图 ${DATA.meta.coverage.visualizable} 个，场景候选 ${DATA.meta.coverage.sceneCandidates} 个。单词发音走在线词典，72 条精讲例句有本地预生成音频；不预生成 2607 个单词音频。</p>
         <p class="muted">例句为原创考试语境，不是真题原文。词义与音标来自 ECDICT（MIT）；配图比例为启发式估算，落地前需人工复核与授权确认。</p>
       </div>
