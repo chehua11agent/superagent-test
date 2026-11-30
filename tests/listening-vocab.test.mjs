@@ -323,6 +323,30 @@ test('词形变化：2168 个词有 ECDICT 变形，16 组有变形例句', () =
   assert.equal(sample.forms[0].w, 'assignments');
 });
 
+test('例句/词形/歌词语境里的非核心词都有基础词翻译', () => {
+  const core = new Set(wordsDoc.words.map((word) => word.id));
+  const common = new Set((wordsDoc.common.words || []).map((word) => word.w.toLowerCase()));
+  const missing = new Set();
+  const add = (text) => {
+    for (const token of String(text || '').toLowerCase().match(/[a-z][a-z'-]*/g) || []) {
+      const clean = token.replace(/^['-]+|['-]+$/g, '');
+      if (clean.length > 1 && !core.has(clean) && !common.has(clean)) missing.add(clean);
+    }
+  };
+  for (const word of wordsDoc.words) {
+    for (const example of word.examples || []) add(example.en);
+    for (const collocation of word.collocations || []) add(collocation);
+  }
+  for (const family of wordsDoc.families) add(family.formExample && family.formExample.sentence);
+  for (const playlist of wordsDoc.playlists) {
+    for (const song of playlist.songs || []) {
+      add(song.title); add(song.artist);
+      for (const line of Object.values(song.snippets || {})) add(line);
+    }
+  }
+  assert.equal(missing.size, 0, `missing: ${[...missing].slice(0, 15).join(', ')}`);
+});
+
 test('词形填空：16 组例句，正确答案在选项里', () => {
   const families = wordsDoc.families.filter((family) => family.formExample);
   assert.equal(families.length, 16);
